@@ -1,2 +1,267 @@
 # moving-movies
+
+![Moving Movies in use: on the left the laptop's feedback screen with the camera image, the skeleton and the movement ring on the chest, on the right the movie screen; sitting still empties the ring and the movie fades to dark, flapping the arms fills the ring again and the movie comes back (the feedback drawn brighter than usual, the face blurred)](docs/moving-movies.gif)
+
 Move while watching a movie to undark your screen.
+
+A webcam watches the sofa. Every repetition of an easy exercise banks a few seconds of full
+brightness. If someone stops moving, *their part* of the movie screen fades to dark until
+they exercise again.
+
+![How Moving Movies works: three people on a sofa in front of a laptop camera; the movie screen is split into one slice per person, and the slice of the person who sits still is dimmed](docs/how_it_works.svg)
+
+* **Laptop screen**: a very dark feedback view: the dimmed grayscale camera image with a
+  barely visible dark brown skeleton on each person (head, shoulders, upper arms, hips and
+  thighs; no forearms or shins, which jump around the most). No numbers or texts, so nothing
+  distracts from the movie.
+* **Movie screen (HDMI/beamer)**: a transparent, click-through overlay on top of *any*
+  player (browser streaming, VLC, Kodi, …). With several people the screen is split into equal
+  vertical slices in seating order, and each slice dims on its own.
+
+## Exercises
+
+All exercises are done seated. Any of them counts, and you can mix them.
+
+![The exercises as stick figures: arm lift or pull-up, wing flap, arm stretch, head left and right, knee lift, leg stretch and crunch](docs/exercises.svg)
+
+| Exercise | How it is recognised | Counts as |
+|---|---|---|
+| Arm stretch (inside → out) | wrists go from close together (< 1.3 shoulder widths apart) to wide apart (> 2.3) and back | 1 rep |
+| Arm raise / pull-up | elbow lifts a quarter torso length above its resting height and comes back (it need not reach the shoulder); or the wrist goes overhead (0.5 torso lengths above the shoulder) and back to about shoulder height or lower | ½ rep per arm |
+| Wing flap / lateral raise | elbow rises from hanging (or resting) to about shoulder height and back, relative to the upper-arm length; works from the front, 45° and the side | ½ rep per arm |
+| Knee raise | knee rises 0.2 torso lengths above its own resting height (or 0.25 relative to the hips) and comes back down; only the knee needs to be visible | 1 rep per leg |
+| Leg stretch (theraband) | ankles rise towards knee height (0.35 torso lengths above rest) and come back down, both legs together | 1 rep |
+| Crunch / sit-up | shoulders drop a quarter torso length below their upright height (or come a quarter of the way down to the hips) and come back up; front, 45° or side | 1 rep |
+| Head / neck left and right | the head turns, shifts sideways or tilts an ear towards a shoulder (nose 0.12 shoulder widths from its resting place, or the eye line slanted) and comes back | ½ rep per side |
+
+Resting poses are learned on the fly (rolling 30 s percentile), so there is no calibration
+step.
+
+**Hidden arms or legs are fine.** Each exercise only needs its own keypoints. The arm
+stretch needs the wrists; arm raises and wing flaps need an elbow and its shoulder; knee raises need a knee and the hips or
+shoulders; leg stretches need a knee and its ankle, on one leg or both; the neck needs the
+nose and both shoulders (or both eyes). Body size is learned
+per person from whatever is visible (torso, shoulder width, hip width or shin length), so
+legs alone or arms alone are enough. Keypoints are smoothed with a
+[1€ filter](https://gery.casiez.net/1euro/): little jitter while sitting still, little lag
+when moving. A keypoint that flickers in and out of view for single frames is filtered out
+as well.
+
+**Too little visible = nobody.** The nose and both shoulders are always enough (the neck can
+exercise). Otherwise a detection only counts as a person if at least 5 keypoints
+are visible *and* at least one exercise can be measured from them. Otherwise it is ignored
+completely, as if nobody were there. The person gets no slice, and if nobody qualifies the
+whole screen fades as in an empty room. Ignored detections are drawn faintly in grey on the
+feedback screen, so you can see why someone is not counted. The same rule drops partial false
+detections (a head peeking in, a coat on a chair).
+
+A repetition only counts after the resting pose has been seen, so holding a pose or
+fidgeting earns nothing.
+
+## Brightness
+
+* Each repetition adds **7 s** of full brightness, banked up to **15 s**: moving steadily
+  fills the bank a bit faster than it empties. With the fade-out below, the movie is dark
+  about 20 s after the last movement.
+* The feedback screen shows the bank as a dim grey ring of 36 segments on each person's
+  chest, with their seat number inside. It glides smoothly as the bank fills and empties.
+* A newly detected person starts with a full bank.
+* When the bank is empty, the slice fades linearly over **6 s** down to **5 %**.
+* The next repetition brings it back to full brightness within **1 s**.
+* If nobody is detected, the whole screen fades. Someone who leaves keeps their slice for
+  30 s, then the others take over the space.
+
+All timings, thresholds, the minimum number of visible keypoints (`MinVisibleKeypoints`) and
+the 1€ filter parameters (`SmoothingMinCutoff`, `SmoothingBeta`) are in the settings file
+(see below).
+
+## Running
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) to build it.
+
+```bash
+dotnet run --project src/MovingMovies.App                       # the app
+dotnet run --project src/MovingMovies.App -- --verbose          # … with a status log in the console
+dotnet run --project src/MovingMovies.App -- --bright-feedback  # … skeleton and rings drawn bright, to record the README GIF
+dotnet run --project src/MovingMovies.App -- --list-cameras     # cameras and their modes
+dotnet run --project src/MovingMovies.App -- --test-camera      # 8 s camera check without windows
+```
+
+On the **first start** the settings dialog opens by itself. The camera and screens you choose
+are saved. On later starts they are reused if they are still connected. If one is missing,
+the settings dialog opens again and says which one.
+
+The pose models are part of the repository (Git LFS, see [models/](models/README.md)) and of
+every build. The app never downloads anything and works fully offline. After cloning, make
+sure the real model files are there and not just LFS pointers:
+
+```bash
+git lfs install && git lfs pull
+```
+
+Settings live in:
+
+* Linux: `~/.config/MovingMovies/`
+* macOS: `~/.config/MovingMovies/`
+* Windows: `%APPDATA%\MovingMovies\`
+
+To build stand-alone versions (no .NET needed on the target machine):
+
+```bash
+dev/publish.sh                    # or: dev/publish.ps1  → publish/<rid>/
+dev/publish.sh osx-arm64          # just one platform
+dev/package.sh 1.0.0              # release zips → dist/ (what the release workflow runs)
+```
+
+### Continuous integration and releases
+
+* `.github/workflows/ci.yaml` runs on every pull request and every push to `main`: the
+  formatting check (`dotnet format whitespace --verify-no-changes`), then build and tests on
+  Linux, Windows, macOS on Apple Silicon and on Intel, and a dry run of the packaging.
+* `.github/workflows/publish.yaml` runs when a GitHub release is published (tag `v1.2.3`):
+  it tests, packages single-file, self-contained builds for Linux, Windows and macOS (Apple
+  Silicon and Intel) with the models, the license and the third-party notices
+  (`moving-movies-1.2.3-<platform>.zip`), and attaches them to the release. The macOS zips
+  hold `MovingMovies.app` (with the camera permission text); the organization's shared
+  workflow signs and notarizes them and replaces the unsigned zips. Started by hand without
+  a tag, it only uploads the packages as workflow artifacts.
+* Both restore the Git LFS models from a cache to spare the LFS bandwidth quota.
+
+If you start a framework-dependent build directly (not through `dotnet run`) and .NET 10 is
+installed in your home directory, set `DOTNET_ROOT=$HOME/.dotnet`.
+
+### Buttons and the settings dialog
+
+Everything is done with the buttons in the top-right corner of the feedback window. The
+underlined letter of each button is an optional keyboard shortcut:
+
+* **Pause** (P): everything bright, for parents. Shows **Resume** while paused.
+* **Hide camera** (H): hides the dimmed camera image.
+* **Full screen** (F).
+* **Quit…** (Q or Esc) asks "Do you really want to quit?". Pressing **Esc twice** quits.
+  Closing the window asks too, so a stray click cannot end the program.
+* **Settings…** (S) opens the settings dialog:
+  * **Camera**: any connected webcam.
+  * **Dim this screen**: the movie screen to dim (default: the first non-primary screen; with
+    a single screen, that one).
+  * **Feedback**: where the dark feedback view goes:
+    * **on another screen** (usually the laptop);
+    * **on the movie screen**, small and very faint (20 % opacity, setting
+      `FeedbackOnMovieScreenOpacity`) in the bottom-right corner;
+    * **hidden**, the default with a single screen.
+
+    In the last two cases the window with the buttons is minimized once the settings close;
+    restore it from the taskbar to pause, change the settings or quit.
+  * **Pose model**: RTMO-t (fast, default) or RTMO-s (more accurate, about 3× slower).
+  * Mirroring, the camera image, and its brightness.
+
+  Changes apply immediately. While the dialog is open, the movie screen shows the seat slices
+  with their numbers, which helps to check the seating order.
+
+## Setup tips
+
+![Seen from the side: viewers on a sofa, a TV set on the right, and the laptop on a stool in front of the TV, its camera looking at the viewers and an HDMI cable to the TV](docs/setup_tv.svg)
+
+* With a **TV set**, put the laptop on a stool or low table in front of the TV, below its
+  picture, with the screen and camera turned towards the sofa, and connect it to the TV with
+  HDMI. The laptop screen then shows the dark feedback, the TV the movie.
+* **Aim the camera** so that everyone is in the picture from the head down to the elbows at
+  least, better to the knees: with only heads and shoulders in view, just the neck exercise
+  counts. Tilt the laptop screen until the shoulders are well above the bottom edge.
+* The camera has to see **knees and ankles** for the leg exercises and **elbows** (wrists for
+  the arm stretch) for the arm exercises. If something hides one of them (laptop lid, table,
+  blanket), the other exercises still count.
+* **A little light** helps: in a very dark room the elbows and knees drop out first, and
+  when the movie fades, the room gets darker too. A small lamp is enough.
+* Keep **Mirror** on when the camera and the movie screen both face the sofa (the usual case).
+  Then the person sitting on the left gets the left part of the screen.
+* Play the movie in **borderless/browser full screen**. On Windows, players in *exclusive*
+  full-screen mode can cover the overlay.
+* **Dark rooms.** The camera may slow down in the dark to expose each frame longer: in a dark
+  living room ~8 fps instead of 30 fps of nearly black frames (setting `DynamicFrameRate`,
+  on by default; Linux sets it explicitly, because the camera remembers the last value). The
+  pose tracking keeps up with whatever the camera delivers. Dark frames are additionally brightened
+  with a gamma curve before pose estimation (setting `AutoBrightnessTarget`, mean brightness
+  0–255; 0 = off).
+* The capture resolution is chosen for a wide field of view and the frame rate, not for detail:
+  frames are decoded at reduced size (~480 px wide), close to the model's input.
+
+### Platform notes
+
+* **Linux camera**: the app captures MJPEG with its own small V4L2 code, following Godot's
+  camera feed, because the cross-platform capture library (FlashCap) cannot set the frame rate.
+  Cameras without MJPEG fall back to FlashCap at the driver's default frame rate.
+* **Linux under Wayland** (e.g. GNOME): the overlay runs through XWayland, and GNOME 42 with
+  XWayland 22 ignores the click-through of X11 windows. There the overlay steps aside as soon
+  as the mouse moves over the movie screen and comes back 3 s later, so the windows below
+  can be clicked; keyboard focus stays with them.
+* **Linux**: Avalonia runs on X11 (XWayland under a Wayland session). The overlay is an
+  override-redirect X window with an empty input shape, so it stays above full-screen players
+  and lets clicks through. Under GNOME Wayland, X11 windows normally cannot stay above
+  Wayland-native full-screen windows. If the overlay disappears behind a full-screen player,
+  start the player via XWayland (e.g. `MOZ_ENABLE_WAYLAND=0 firefox`, `mpv --gpu-context=x11egl`)
+  or use an X11 session.
+* **macOS**: the overlay sets `ignoresMouseEvents`, the screen-saver window level and
+  "join all Spaces / full-screen auxiliary", so it shows over full-screen apps. The release
+  packages hold a signed and notarized `MovingMovies.app`, which asks for camera permission
+  on first start. A build from `dev/publish.sh` is a plain folder: start it from
+  Terminal, which then asks for the permission.
+* **Intel Macs** (`osx-x64`) are supported because ONNX Runtime is pinned to 1.23.2, the last
+  release that ships a native library for them. Do not upgrade it without checking that
+  `runtimes/osx-x64` is still in the package.
+* **Windows**: the overlay uses `WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_NOACTIVATE`.
+
+## Project layout
+
+```
+src/MovingMovies.Core        pose model (ONNX Runtime), tracker, seat layout, exercise detectors, brightness, settings
+src/MovingMovies.App         Avalonia app: camera (FlashCap), pose worker, feedback window, dimming overlay
+src/MovingMovies.Cli         developer tool: `pose IMAGE [model]`, `follow IMAGE [model]`, `blur-faces DIR`
+models/                      bundled RTMO and RTMPose-t pose models (Git LFS)
+tests/MovingMovies.Core.Tests  unit tests (synthetic poses, a sample photo)
+dev/                         publish.sh / publish.ps1 (local builds), package.sh (release zips), macos/Info.plist,
+                             diagrams/ (the SVGs in docs/), recording/ (the GIF of this README)
+docs/                        the GIF (Git LFS) and the diagrams of this README
+.github/workflows/           ci.yaml (checks on every push), publish.yaml (release packages, notarization)
+```
+
+```bash
+dotnet test
+dotnet run --project src/MovingMovies.Cli -- pose photo.jpg      # prints keypoints, writes photo.jpg.pose.png
+python3 dev/diagrams/make_diagrams.py                             # redraws docs/*.svg
+```
+
+### The GIF of this README
+
+Record only people who agreed (for children, their parents too), and never commit the
+recordings themselves. On GNOME (Wayland), with the app started with `--bright-feedback` and
+a free "movie" on the movie screen (see `dev/recording/make_gif.sh`), record both screens at
+once, then cut the GIF out of them with the faces blurred a little:
+
+```bash
+python3 dev/recording/record_screen.py ~/Videos/feedback.mkv 100 eDP-1 &
+python3 dev/recording/record_screen.py ~/Videos/movie.mkv 100 HDMI-2
+FEEDBACK_CROP=920:610:24:24 BLUR_FACES=1 \
+  dev/recording/make_gif.sh ~/Videos/feedback.mkv ~/Videos/movie.mkv docs/moving-movies.gif "12 20" "59 65" "77 85"
+```
+
+### Pose models: RTMO finds, RTMPose-t follows
+
+Like the Dinamika games, the app combines two models:
+
+* **RTMO** (one-stage, ~70 ms for RTMO-t on an i7-6600U) finds every person in the whole
+  picture. It runs in the background about **every 0.25 s**.
+* **RTMPose-t** (top-down, ~13–20 ms per person) follows each found person on **every frame**,
+  looking only at the box around their previous pose.
+
+Running RTMO alone on every frame capped the app at ~10 fps. Now the camera sets the pace
+(up to 30 fps with one or two people on this laptop; in a dark room the camera itself slows
+down to ~8 fps to expose longer). Each detection re-centres the followed persons, starts
+following newcomers, and drops a person no detection confirmed for 2 s, so a box cannot get
+stuck on a cushion. A small tracker (box overlap plus centre distance) keeps identities for
+the seats.
+
+The `follow` command of the CLI compares both models and times them:
+`dotnet run --project src/MovingMovies.Cli -- follow IMAGE`.
+
+The RTMO and RTMPose models are © OpenMMLab, Apache-2.0. They are bundled unmodified in `models/`.

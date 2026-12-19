@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Build for this machine only, so only its native libraries (ONNX Runtime, Skia) are copied.
+         Publish for other platforms with: dotnet publish -r <rid> -->
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+    <SelfContained Condition="'$(SelfContained)' == ''">false</SelfContained>
+    <OutputType>WinExe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>MovingMovies</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="FlashCap" Version="1.14.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Bundled pose models (Git LFS), next to the executable in models/. -->
+    <None Include="..\..\models\*.onnx" Link="models\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MovingMovies.Core\MovingMovies.Core.csproj" />
+  </ItemGroup>
+
+  <!-- Native packages bring debug symbols and import libraries (~120 MB on Windows) that the
+       app does not need at runtime. -->
+  <Target Name="RemoveNativeBuildArtifacts" AfterTargets="Publish">
+    <ItemGroup>
+      <_NativeArtifact Include="$(PublishDir)*.pdb;$(PublishDir)*.lib" />
+    </ItemGroup>
+    <Delete Files="@(_NativeArtifact)" />
+  </Target>
+</Project>
