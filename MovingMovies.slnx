@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MovingMovies.App/MovingMovies.App.csproj" />
+    <Project Path="src/MovingMovies.Cli/MovingMovies.Cli.csproj" />
+    <Project Path="src/MovingMovies.Core/MovingMovies.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MovingMovies.Core.Tests/MovingMovies.Core.Tests.csproj" />
+  </Folder>
+</Solution>

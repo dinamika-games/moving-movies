@@ -1,0 +1,102 @@
+name: Continuous integration
+
+# NOTE (mristin):
+# We check the formatting first as a fast fail, then build and test on every platform we
+# ship for (Linux, Windows, macOS on Apple Silicon and on Intel, where ONNX Runtime is
+# pinned to 1.23.2), and finally try out the packaging (dev/package.sh) without
+# uploading anything.
+#
+# The pose models are in Git LFS. Every checkout with LFS counts against the bandwidth
+# quota, so we restore .git/lfs from a cache and pull only what is missing.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Check the formatting
+        run: dotnet format whitespace MovingMovies.slnx --verify-no-changes
+
+  test:
+    needs: format
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: List the LFS files
+        run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
+
+      - name: Cache the LFS files
+        uses: actions/cache@v5
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+
+      - name: Pull the LFS files
+        run: git lfs pull
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build MovingMovies.slnx -c Release -warnaserror
+
+      - name: Test
+        run: dotnet test --solution MovingMovies.slnx -c Release --no-build
+
+  package:
+    needs: format
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: List the LFS files
+        run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
+
+      - name: Cache the LFS files
+        uses: actions/cache@v5
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+
+      - name: Pull the LFS files
+        run: git lfs pull
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Try out the packaging
+        run: dev/package.sh "$(git rev-parse --short HEAD)"

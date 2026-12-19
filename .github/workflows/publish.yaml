@@ -1,0 +1,125 @@
+name: Publish
+
+# NOTE (mristin):
+# We package the app for Linux, Windows and macOS (Apple Silicon and Intel) when a release
+# is published, and attach the packages to the release. The macOS packages are then signed
+# and notarized by the shared workflow of the organization, and attached again in place of
+# the unsigned ones.
+#
+# You can also start the workflow by hand. Without a tag, it only tries out the packaging
+# and uploads the packages as the artifacts of the workflow run. With the tag of an
+# existing release, it also attaches the packages to that release. Note that the packages
+# are then built from the branch the workflow runs on, not from the tag. The notarized
+# macOS packages are uploaded as the artifact "moving-movies-<version>-notarized" in any
+# case.
+#
+# We use only GitHub's own actions and the preinstalled gh command-line tool.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag of an existing release to attach the packages to (leave empty to only try out the packaging)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    outputs:
+      artifact: moving-movies-${{ steps.version.outputs.package_version }}
+      tag: ${{ steps.version.outputs.release_tag }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      # NOTE (mristin):
+      # The pose models are in Git LFS; restore them from the cache to spare the quota.
+      - name: List the LFS files
+        run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
+
+      - name: Cache the LFS files
+        uses: actions/cache@v5
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+
+      - name: Pull the LFS files
+        run: git lfs pull
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      # NOTE (mristin):
+      # Do not call the variable VERSION! MSBuild picks up the environment variables as
+      # properties (case-insensitively), so VERSION would override the project version.
+      - name: Determine the version
+        id: version
+        env:
+          RELEASE_TAG_NAME: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ -n "${RELEASE_TAG_NAME}" ]; then
+            tag="${RELEASE_TAG_NAME}"
+          else
+            tag="${INPUT_TAG}"
+          fi
+
+          if [ -n "${tag}" ]; then
+            # NOTE (mristin):
+            # The tags are v1.0.0 etc., the packages moving-movies-1.0.0-*.zip.
+            package_version="${tag#v}"
+          else
+            package_version="$(git rev-parse --short HEAD)"
+          fi
+
+          echo "PACKAGE_VERSION=${package_version}" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=${tag}" >> "$GITHUB_ENV"
+          echo "package_version=${package_version}" >> "$GITHUB_OUTPUT"
+          echo "release_tag=${tag}" >> "$GITHUB_OUTPUT"
+
+      - name: Test
+        run: dotnet test --solution MovingMovies.slnx -c Release
+
+      - name: Package
+        run: dev/package.sh "${PACKAGE_VERSION}"
+
+      - name: Upload the packages as artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: moving-movies-${{ env.PACKAGE_VERSION }}
+          path: dist/*
+
+      - name: Attach the packages to the release
+        if: env.RELEASE_TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${RELEASE_TAG}" dist/* --clobber --repo "${{ github.repository }}"
+
+  # NOTE (mristin):
+  # Signs and notarizes the macOS zips (*macos*.zip, each holding MovingMovies.app) with the
+  # organization's Developer ID, and replaces the unsigned zips of the release with them.
+  notarize:
+    needs: package
+    permissions:
+      contents: write
+    uses: dinamika-games/.github/.github/workflows/notarize-macos.yml@main
+    with:
+      artifact: ${{ needs.package.outputs.artifact }}
+      tag: ${{ needs.package.outputs.tag }}
+    secrets: inherit

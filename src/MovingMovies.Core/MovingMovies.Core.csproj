@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- 1.23.2 is the last ONNX Runtime release with a native library for Intel Macs (osx-x64). -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.23.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MovingMovies.Core.Tests" />
+  </ItemGroup>
+</Project>
