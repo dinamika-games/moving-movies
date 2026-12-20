@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using Avalonia.Controls;
 
-namespace MovingMovies.App.Platform;
+namespace MovingMovies.Ui.Platform;
 
 /// <summary>
 /// Makes the dimming overlay ignore the mouse (clicks reach the movie player underneath),

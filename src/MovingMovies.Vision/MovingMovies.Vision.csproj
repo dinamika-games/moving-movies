@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Seeing people with the computer's own camera: the camera (FlashCap, V4L2 on Linux) and
+       the pose models (RTMO, RTMPose-t on ONNX Runtime). Only the webcam app needs it. -->
+  <ItemGroup>
+    <!-- 1.23.2 is the last ONNX Runtime release with a native library for Intel Macs (osx-x64). -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.23.2" />
+    <PackageReference Include="FlashCap" Version="1.14.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MovingMovies.Core\MovingMovies.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MovingMovies.Vision.Tests" />
+  </ItemGroup>
+</Project>

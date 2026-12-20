@@ -24,7 +24,7 @@ public sealed class Settings
     /// <summary>Display name of the screen to dim (the movie screen). Empty = first non-primary.</summary>
     public string DimmedScreen { get; set; } = "";
 
-    /// <summary>Model id from <see cref="Pose.ModelCatalog"/>.</summary>
+    /// <summary>Model id from the model catalog (MovingMovies.Vision.Pose.ModelCatalog).</summary>
     public string Model { get; set; } = "rtmo-t";
 
     /// <summary>

@@ -6,7 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 
-namespace MovingMovies.App.Views;
+namespace MovingMovies.Ui.Views;
 
 public sealed record Choice(string Key, string Label)
 {
@@ -31,8 +31,8 @@ public sealed class SettingsDialog : Window
     private readonly ComboBox _feedbackScreen = Combo();
     private readonly ComboBox _dimmedScreen = Combo();
     private readonly ComboBox _model = Combo();
-    private readonly CheckBox _mirror = new() { Content = Ui.Label("Mi_rror camera (seat order matches the screen)") };
-    private readonly CheckBox _showCamera = new() { Content = Ui.Label("Show camera _image") };
+    private readonly CheckBox _mirror = new() { Content = Widgets.Label("Mi_rror camera (seat order matches the screen)") };
+    private readonly CheckBox _showCamera = new() { Content = Widgets.Label("Show camera _image") };
     private readonly Slider _imageBrightness = new() { Minimum = 0.02, Maximum = 0.6, SmallChange = 0.01, LargeChange = 0.05 };
     private readonly TextBlock _info = new() { TextWrapping = TextWrapping.Wrap, FontSize = 11, Opacity = 0.6 };
     private readonly TextBlock _message = new()
@@ -65,7 +65,7 @@ public sealed class SettingsDialog : Window
             if (e.Property == RangeBase.ValueProperty && !_updating) ImageBrightnessChanged?.Invoke(_imageBrightness.Value);
         };
 
-        var ok = Ui.Button("_OK", Close, minWidth: 90);
+        var ok = Widgets.Button("_OK", Close, minWidth: 90);
         ok.HorizontalAlignment = HorizontalAlignment.Right;
         ok.IsDefault = true;
         ok.IsCancel = true;
@@ -190,7 +190,7 @@ public sealed class SettingsDialog : Window
 
     private static TextBlock Caption(string text)
     {
-        var label = Ui.Label(text);
+        var label = Widgets.Label(text);
         label.Opacity = 0.75;
         label.Margin = new Thickness(0, 6, 0, 0);
         return label;

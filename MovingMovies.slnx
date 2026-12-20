@@ -4,9 +4,12 @@
     <Project Path="src/MovingMovies.Cli/MovingMovies.Cli.csproj" />
     <Project Path="src/MovingMovies.Core/MovingMovies.Core.csproj" />
     <Project Path="src/MovingMovies.Dimmer/MovingMovies.Dimmer.csproj" />
+    <Project Path="src/MovingMovies.Ui/MovingMovies.Ui.csproj" />
+    <Project Path="src/MovingMovies.Vision/MovingMovies.Vision.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MovingMovies.Core.Tests/MovingMovies.Core.Tests.csproj" />
     <Project Path="tests/MovingMovies.Dimmer.Tests/MovingMovies.Dimmer.Tests.csproj" />
+    <Project Path="tests/MovingMovies.Vision.Tests/MovingMovies.Vision.Tests.csproj" />
   </Folder>
 </Solution>

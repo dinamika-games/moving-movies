@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using MovingMovies.Ui.Views;
 
 namespace MovingMovies.App.Views;
 
@@ -29,11 +30,11 @@ public sealed class FeedbackWindow : Window
         Height = 700;
         WindowStartupLocation = WindowStartupLocation.Manual;
 
-        _pause = Ui.Button("_Pause", () => PauseToggled?.Invoke(), minWidth: 90);
-        _camera = Ui.Button("_Hide camera", () => ShowCameraChanged?.Invoke(!View!.ShowCamera), minWidth: 120);
-        _fullScreen = Ui.Button("_Full screen", ToggleFullScreen, minWidth: 110);
-        var settings = Ui.Button("_Settings…", () => OpenSettings(), minWidth: 100);
-        var quit = Ui.Button("_Quit…", AskQuit, minWidth: 80);
+        _pause = Widgets.Button("_Pause", () => PauseToggled?.Invoke(), minWidth: 90);
+        _camera = Widgets.Button("_Hide camera", () => ShowCameraChanged?.Invoke(!View!.ShowCamera), minWidth: 120);
+        _fullScreen = Widgets.Button("_Full screen", ToggleFullScreen, minWidth: 110);
+        var settings = Widgets.Button("_Settings…", () => OpenSettings(), minWidth: 100);
+        var quit = Widgets.Button("_Quit…", AskQuit, minWidth: 80);
 
         var toolbar = new StackPanel
         {
@@ -111,12 +112,12 @@ public sealed class FeedbackWindow : Window
     {
         _options = options;
         _dialog?.SetOptions(options);
-        Ui.SetLabel(_camera, options.ShowCamera ? "_Hide camera" : "S_how camera");
+        Widgets.SetLabel(_camera, options.ShowCamera ? "_Hide camera" : "S_how camera");
     }
 
     public void SetPaused(bool paused)
     {
-        Ui.SetLabel(_pause, paused ? "Resume (_P)" : "_Pause");
+        Widgets.SetLabel(_pause, paused ? "Resume (_P)" : "_Pause");
     }
 
     public async void OpenSettings(string? message = null)
@@ -157,7 +158,7 @@ public sealed class FeedbackWindow : Window
     {
         bool full = WindowState == WindowState.FullScreen;
         WindowState = full ? WindowState.Maximized : WindowState.FullScreen;
-        Ui.SetLabel(_fullScreen, full ? "_Full screen" : "Exit _full screen");
+        Widgets.SetLabel(_fullScreen, full ? "_Full screen" : "Exit _full screen");
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs e)

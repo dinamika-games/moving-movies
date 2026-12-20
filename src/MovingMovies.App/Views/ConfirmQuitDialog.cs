@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using MovingMovies.Ui.Views;
 
 namespace MovingMovies.App.Views;
 
@@ -21,8 +22,8 @@ public sealed class ConfirmQuitDialog : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
 
-        var quit = Ui.Button("_Quit", () => Close(true), minWidth: 120);
-        var cancel = Ui.Button("_Cancel", () => Close(false), minWidth: 120);
+        var quit = Widgets.Button("_Quit", () => Close(true), minWidth: 120);
+        var cancel = Widgets.Button("_Cancel", () => Close(false), minWidth: 120);
         foreach (var b in new[] { quit, cancel })
         {
             b.Height = 38;

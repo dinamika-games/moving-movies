@@ -1,4 +1,6 @@
-namespace MovingMovies.Core.Pose;
+using MovingMovies.Core.Pose;
+
+namespace MovingMovies.Vision.Pose;
 
 /// <summary>
 /// Finds all persons with the slow RTMO about four times a second, in the background, and

@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace MovingMovies.Core.Camera;
+namespace MovingMovies.Vision.Camera;
 
 /// <summary>
 /// Minimal Video4Linux2 capture of MJPEG frames, used on Linux instead of FlashCap because it

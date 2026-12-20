@@ -9,13 +9,12 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="12.2.2" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <PackageReference Include="QRCoder" Version="1.7.0" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\MovingMovies.Core\MovingMovies.Core.csproj" />
+    <ProjectReference Include="..\MovingMovies.Ui\MovingMovies.Ui.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="MovingMovies.Dimmer.Tests" />

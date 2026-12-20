@@ -2,12 +2,11 @@ using System.Diagnostics;
 using MovingMovies.Core.Config;
 using MovingMovies.Core.Engine;
 using MovingMovies.Core.Pose;
+using MovingMovies.Ui.Views;
+using MovingMovies.Vision.Pose;
 using SkiaSharp;
 
 namespace MovingMovies.App.Processing;
-
-/// <summary>A pre-dimmed grayscale BGRA image for the feedback screen.</summary>
-public sealed record DisplayFrame(int Width, int Height, byte[] Bgra, long Sequence);
 
 /// <summary>
 /// Background thread: decodes the newest camera frame (older ones are dropped), mirrors it,

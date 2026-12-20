@@ -2,10 +2,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Platform;
-using MovingMovies.App.Platform;
+using MovingMovies.Ui.Platform;
 using MovingMovies.Core.Engine;
 
-namespace MovingMovies.App.Views;
+namespace MovingMovies.Ui.Views;
 
 /// <summary>
 /// Borderless, transparent, always-on-top window covering the movie screen. Each person's

@@ -4,12 +4,11 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
-using MovingMovies.App.Processing;
 using MovingMovies.Core.Engine;
 using MovingMovies.Core.Exercises;
 using MovingMovies.Core.Pose;
 
-namespace MovingMovies.App.Views;
+namespace MovingMovies.Ui.Views;
 
 /// <summary>
 /// The dark feedback picture: dimmed grayscale camera image, thin skeletons and a small

@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace MovingMovies.Core.Camera;
+namespace MovingMovies.Vision.Camera;
 
 /// <summary>
 /// Sets controls of a webcam on Linux (Video4Linux), which the capture library does not offer.

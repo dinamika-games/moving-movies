@@ -10,10 +10,7 @@
     <AssemblyName>MovingMovies</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="12.2.2" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
-    <PackageReference Include="FlashCap" Version="1.14.0" />
   </ItemGroup>
   <ItemGroup>
     <!-- Bundled pose models (Git LFS), next to the executable in models/. -->
@@ -22,6 +19,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\MovingMovies.Core\MovingMovies.Core.csproj" />
+    <ProjectReference Include="..\MovingMovies.Vision\MovingMovies.Vision.csproj" />
+    <ProjectReference Include="..\MovingMovies.Ui\MovingMovies.Ui.csproj" />
   </ItemGroup>
 
   <!-- Native packages bring debug symbols and import libraries (~120 MB on Windows) that the

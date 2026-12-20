@@ -1,7 +1,8 @@
 using MovingMovies.Core.Pose;
+using MovingMovies.Vision.Pose;
 using SkiaSharp;
 
-namespace MovingMovies.Core.Tests;
+namespace MovingMovies.Vision.Tests;
 
 public class PoseFollowerTests
 {

@@ -3,12 +3,14 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform;
 using Avalonia.Threading;
-using MovingMovies.App.Camera;
 using MovingMovies.App.Processing;
 using MovingMovies.App.Views;
 using MovingMovies.Core.Config;
 using MovingMovies.Core.Engine;
 using MovingMovies.Core.Pose;
+using MovingMovies.Ui.Views;
+using MovingMovies.Vision.Camera;
+using MovingMovies.Vision.Pose;
 
 namespace MovingMovies.App;
 

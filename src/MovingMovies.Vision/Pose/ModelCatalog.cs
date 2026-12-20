@@ -1,4 +1,4 @@
-namespace MovingMovies.Core.Pose;
+namespace MovingMovies.Vision.Pose;
 
 public sealed record ModelInfo(string Id, string Description);
 

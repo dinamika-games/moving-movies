@@ -44,7 +44,7 @@ notices=build/package/notices
 mkdir -p "$notices/licenses/onnxruntime"
 cp LICENSE THIRD_PARTY_NOTICES.md "$notices/"
 cp models/README.md "$notices/licenses/models-README.md"
-ort_version="$(sed -n 's/.*Include="Microsoft.ML.OnnxRuntime" Version="\([^"]*\)".*/\1/p' src/MovingMovies.Core/MovingMovies.Core.csproj)"
+ort_version="$(sed -n 's/.*Include="Microsoft.ML.OnnxRuntime" Version="\([^"]*\)".*/\1/p' src/MovingMovies.Vision/MovingMovies.Vision.csproj)"
 ort_dir="${NUGET_PACKAGES:-$HOME/.nuget/packages}/microsoft.ml.onnxruntime/${ort_version}"
 
 for rid in "${rids[@]}"; do

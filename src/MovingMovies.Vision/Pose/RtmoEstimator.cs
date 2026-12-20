@@ -1,7 +1,8 @@
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
+using MovingMovies.Core.Pose;
 
-namespace MovingMovies.Core.Pose;
+namespace MovingMovies.Vision.Pose;
 
 /// <summary>
 /// One-stage multi-person pose estimation with an RTMO end-to-end ONNX export

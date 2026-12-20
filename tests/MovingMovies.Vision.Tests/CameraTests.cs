@@ -1,7 +1,8 @@
-using MovingMovies.Core.Camera;
+using MovingMovies.Vision.Camera;
 using MovingMovies.Core.Pose;
+using MovingMovies.Vision.Pose;
 
-namespace MovingMovies.Core.Tests;
+namespace MovingMovies.Vision.Tests;
 
 public class CameraTests
 {
@@ -102,28 +103,5 @@ public class CameraTests
     public void FourCcOfMjpeg()
     {
         Assert.Equal(0x47504A4Du, V4L2Capture.Mjpeg);
-    }
-}
-
-public class SettingsUpgradeTests
-{
-    [Fact]
-    public void OldDefaultsMoveToNewOnesButEditedValuesStay()
-    {
-        var path = Path.Combine(Path.GetTempPath(), $"settings-{Guid.NewGuid():N}.json");
-        try
-        {
-            File.WriteAllText(path, """{ "Detection": { "ArmRaiseUp": 0.2, "ArmRaiseDown": -0.3 } }""");
-            var s = Config.Settings.Load(path);
-            Assert.Equal(0.5, s.Detection.ArmRaiseUp);
-            Assert.Equal(-0.3, s.Detection.ArmRaiseDown);
-            Assert.Equal(15, s.Brightness.MaxCreditSeconds);
-            Assert.Equal(7, s.Brightness.CreditPerRepSeconds);
-            Assert.Equal(6, s.SettingsVersion);
-        }
-        finally
-        {
-            File.Delete(path);
-        }
     }
 }

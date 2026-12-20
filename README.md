@@ -240,16 +240,26 @@ underlined letter of each button is an optional keyboard shortcut:
 
 ## Project layout
 
+Two apps share one engine. Moving Movies (the webcam on the computer) needs the camera and
+the pose models; Moving Movies Dimmer (a phone as the camera) needs neither, so its users
+don't download the models or ONNX Runtime.
+
 ```
-src/MovingMovies.Core        pose model (ONNX Runtime), tracker, seat layout, exercise detectors, brightness, settings
-src/MovingMovies.App         Avalonia app: camera (FlashCap), pose worker, feedback window, dimming overlay
-src/MovingMovies.Cli         developer tool: `pose IMAGE [model]`, `follow IMAGE [model]`, `blur-faces DIR`
-src/MovingMovies.Dimmer      Moving Movies Dimmer (in progress): pairing window (QR code, link), the phone's
-                             poses over WebRTC (libdatachannel) into the engine
+src/MovingMovies.Core        exercises, tracking, seat layout, brightness, settings, pose types, smoothing
+                             (no native libraries)
+src/MovingMovies.Vision      the camera (FlashCap, V4L2) and the pose models (RTMO, RTMPose-t on ONNX Runtime)
+src/MovingMovies.Ui          shared Avalonia parts: dimming overlay and its per-OS code, feedback view,
+                             settings dialog
+src/MovingMovies.App         Moving Movies, the webcam app (Core + Vision + Ui): pose worker, feedback window
+src/MovingMovies.Dimmer      Moving Movies Dimmer (in progress; Core + Ui): pairing window (QR code, link),
+                             the phone's poses over WebRTC (libdatachannel) into the engine
+src/MovingMovies.Cli         developer tool (Core + Vision): `pose IMAGE [model]`, `follow IMAGE [model]`,
+                             `blur-faces DIR`
 models/                      bundled RTMO and RTMPose-t pose models (Git LFS)
 third-party/libdatachannel   WebRTC library for the Dimmer (git submodule, pinned to a release)
 native/libdatachannel/       build.sh: builds it into artifacts/native/<rid>/ (see CONTRIBUTING.md)
-tests/MovingMovies.Core.Tests  unit tests (synthetic poses, a sample photo)
+tests/MovingMovies.Core.Tests    exercises, tracking, brightness, settings (synthetic poses)
+tests/MovingMovies.Vision.Tests  the bundled models on a sample photo, following, the camera
 tests/MovingMovies.Dimmer.Tests  pairing code and store, protocol, and a loopback phone over libdatachannel
 dev/                         publish.sh / publish.ps1 (local builds), package.sh (release zips), macos/Info.plist,
                              diagrams/ (the SVGs in docs/), recording/ (the GIF of this README)

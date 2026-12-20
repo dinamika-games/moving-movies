@@ -2,10 +2,10 @@ using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
 
-namespace MovingMovies.App.Views;
+namespace MovingMovies.Ui.Views;
 
 /// <summary>Small helpers for buttons whose shortcut letter is always underlined.</summary>
-internal static class Ui
+public static class Widgets
 {
     /// <summary>
     /// A label in which the letter after '_' is underlined, e.g. "_Pause" or "Full _screen".

@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using MovingMovies.Core.Pose;
+using MovingMovies.Vision.Pose;
 using SkiaSharp;
 
 // Small developer tool:

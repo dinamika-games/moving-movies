@@ -1,6 +1,7 @@
 using MovingMovies.Core.Pose;
+using MovingMovies.Vision.Pose;
 
-namespace MovingMovies.Core.Tests;
+namespace MovingMovies.Vision.Tests;
 
 public class BundledModelTests
 {

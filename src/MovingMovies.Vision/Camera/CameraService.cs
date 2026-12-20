@@ -1,7 +1,6 @@
 using FlashCap;
-using MovingMovies.Core.Camera;
 
-namespace MovingMovies.App.Camera;
+namespace MovingMovies.Vision.Camera;
 
 public sealed record CameraInfo(string Name, string Label, CaptureDeviceDescriptor Descriptor);
 

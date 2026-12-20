@@ -1,4 +1,4 @@
-namespace MovingMovies.Core.Pose;
+namespace MovingMovies.Vision.Pose;
 
 /// <summary>
 /// Brightens dark camera frames with a gamma curve so that their mean brightness approaches

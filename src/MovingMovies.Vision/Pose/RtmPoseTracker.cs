@@ -1,6 +1,7 @@
 using Microsoft.ML.OnnxRuntime;
+using MovingMovies.Core.Pose;
 
-namespace MovingMovies.Core.Pose;
+namespace MovingMovies.Vision.Pose;
 
 /// <summary>Switches off ONNX Runtime telemetry (Windows builds emit it) before any session.</summary>
 public static class OnnxRuntimePrivacy
