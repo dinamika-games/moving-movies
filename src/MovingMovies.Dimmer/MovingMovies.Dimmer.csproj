@@ -30,6 +30,7 @@
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="WarnAboutMissingLibDataChannel" BeforeTargets="Build" Condition="!Exists('$(NativeDir)')">
-    <Warning Text="libdatachannel is not built for $(RuntimeIdentifier); the dimmer can't pair until you run native/libdatachannel/build.sh $(RuntimeIdentifier) (see CONTRIBUTING.md)." />
+    <!-- NOTE: A message, not a warning: CI builds with -warnaserror, and the solution builds without it. -->
+    <Message Importance="high" Text="libdatachannel is not built for $(RuntimeIdentifier); the dimmer can't pair until you run native/libdatachannel/build.sh $(RuntimeIdentifier) (see CONTRIBUTING.md)." />
   </Target>
 </Project>

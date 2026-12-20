@@ -1,4 +1,5 @@
 using System.Net;
+using System.Runtime.Versioning;
 using MovingMovies.Dimmer.Pairing;
 
 namespace MovingMovies.Dimmer.Tests;
@@ -64,9 +65,10 @@ public sealed class PairingStoreTests : IDisposable
     }
 
     [Fact]
+    [UnsupportedOSPlatform("windows")]
     public void Is_readable_only_by_the_user()
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "Unix file modes");
+        if (OperatingSystem.IsWindows()) Assert.Skip("Unix file modes");
         using var store = PairingStore.Open(FilePath);
         store.LoadOrCreate();
         Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(FilePath));
