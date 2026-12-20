@@ -161,9 +161,14 @@ dotnet run --project src/MovingMovies.Dimmer -- --record session.jsonl --verbose
 ```
 
 The window shows a QR code to scan with the phone, and the same link with a *Copy* button,
-to send it to the phone instead (WhatsApp, e-mail, …). Below it, choose the **screen to
-dim**: the overlay then shows the seats on it for a few seconds. Without poses from the
-phone, nothing is dimmed: a phone that runs out of battery doesn't punish anybody.
+to send it to the phone instead (WhatsApp, e-mail, …). Once the phone is connected, the
+window turns to the **dimming**: who the phone sees (seat, energy, repetitions, how bright
+their slice is), the **screen to dim** (*Show seats* shows the seats on it for a few
+seconds), how dark the movie gets at its darkest, after how long without moving it starts
+to dim, how long it fades, and *Pause dimming* (the movie stays bright, nobody's energy runs
+down). They apply at once and are saved. *Show pairing* brings the QR code back. Without
+poses from the phone, nothing is dimmed: a phone that runs out of battery doesn't punish
+anybody. Closing the window quits the dimmer.
 
 The dimmer pairs only once. The pairing is saved in `dimmer-pairing.json` next to the
 settings (the Dimmer's own settings are in `dimmer-settings.json`), readable only by the
@@ -295,7 +300,9 @@ underlined letter of each button is an optional keyboard shortcut:
 * **Linux under Wayland** (e.g. GNOME): the overlay runs through XWayland, and GNOME 42 with
   XWayland 22 ignores the click-through of X11 windows. There the overlay steps aside as soon
   as the mouse moves over the movie screen and comes back 3 s later, so the windows below
-  can be clicked; keyboard focus stays with them.
+  can be clicked; keyboard focus stays with them. Newer desktops may honour the
+  click-through: try `MOVING_MOVIES_OVERLAY=click-through` (or force the old way with
+  `step-aside`) in the environment of either app.
 * **Linux**: Avalonia runs on X11 (XWayland under a Wayland session). The overlay is an
   override-redirect X window with an empty input shape, so it stays above full-screen players
   and lets clicks through. Under GNOME Wayland, X11 windows normally cannot stay above

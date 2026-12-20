@@ -38,9 +38,15 @@ public sealed class OverlayWindow : Window
     /// would swallow every click on the movie screen. There it moves out of the way as soon as
     /// the mouse moves over it, and comes back <see cref="StepAsideSeconds"/> later; keyboard
     /// focus stays with the window that was clicked, as the overlay never takes focus.
+    /// The environment variable <c>MOVING_MOVIES_OVERLAY</c> overrides it: <c>click-through</c>
+    /// (newer desktops may honour the empty input shape) or <c>step-aside</c>.
     /// </summary>
-    public static bool StepsAside { get; } =
-        OperatingSystem.IsLinux() && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"));
+    public static bool StepsAside { get; } = Environment.GetEnvironmentVariable("MOVING_MOVIES_OVERLAY") switch
+    {
+        "click-through" => false,
+        "step-aside" => true,
+        _ => OperatingSystem.IsLinux() && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY")),
+    };
 
     /// <summary>Whether the overlay is out of the way right now.</summary>
     public bool IsAside => _clock.Elapsed.TotalSeconds < _asideUntil;
