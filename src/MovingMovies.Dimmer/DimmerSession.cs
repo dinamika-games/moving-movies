@@ -81,6 +81,14 @@ public sealed class DimmerSession : IDisposable
 
     public event Action<string>? Log;
 
+    /// <summary>
+    /// The engine's state of the last tick while the phone sends poses; null while the movie
+    /// isn't dimmed (no phone, or no poses from it).
+    /// </summary>
+    public EngineSnapshot? Current => Volatile.Read(ref _current);
+
+    private EngineSnapshot? _current;
+
     /// <summary>Poses received from the phone since the start.</summary>
     public int FramesReceived => Volatile.Read(ref _framesReceived);
 
@@ -301,7 +309,11 @@ public sealed class DimmerSession : IDisposable
             double dt = Math.Min(0.5, (now - _lastTick).TotalSeconds);
             _lastTick = now;
             connection = _connection;
-            if (connection is null) return;
+            if (connection is null)
+            {
+                Volatile.Write(ref _current, null);
+                return;
+            }
 
             if (_authenticated && now - _lastHeard > SilenceTimeout) drop = "the phone went silent";
             else if (!_authenticated && _reachedAt is { } reached && now - reached > HandshakeTimeout) drop = "the phone did not say hello in time";
@@ -319,6 +331,7 @@ public sealed class DimmerSession : IDisposable
             }
         }
 
+        Volatile.Write(ref _current, drop is null ? snapshot : null);
         if (drop is not null)
         {
             connection.Close(drop);

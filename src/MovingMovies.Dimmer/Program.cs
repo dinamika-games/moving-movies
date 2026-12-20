@@ -14,8 +14,9 @@ namespace MovingMovies.Dimmer;
 //
 // The dimmer pairs only if it isn't paired yet. It saves the pairing, so that after a restart
 // (or a crash) the phone connects again with the same link; --new-pairing (or the window's
-// button) makes a new one. --headless runs without a window and prints the QR code and the
-// link in the terminal.
+// button) makes a new one. The window also dims the movie screen with an overlay, as the
+// webcam app does. --headless runs without a window or overlay: it prints the QR code, the link
+// and the brightness in the terminal.
 internal static class Program
 {
     private const string Usage =
@@ -69,8 +70,12 @@ internal static class Program
             return 2;
         }
 
+        // NOTE: Its own settings, next to those of the webcam app, so that the two apps don't
+        // disturb each other (e.g. the screen to dim) when both are installed.
+        var settingsPath = Path.Combine(Settings.AppDataDir, "dimmer-settings.json");
+        var settings = Settings.Load(settingsPath);
         using (store)
-        using (var controller = new DimmerController(store, Settings.Load(), baseUrl, port, record))
+        using (var controller = new DimmerController(store, settings, baseUrl, port, record))
         {
             controller.Log += text =>
             {
@@ -88,6 +93,7 @@ internal static class Program
 
             if (headless) return RunHeadless(controller);
             DimmerApp.Controller = controller;
+            DimmerApp.SettingsFile = (settings, settingsPath);
             AppBuilder.Configure<DimmerApp>()
                 .UsePlatformDetect()
                 .LogToTrace()

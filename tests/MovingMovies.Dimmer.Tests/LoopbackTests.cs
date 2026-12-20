@@ -144,6 +144,33 @@ public class LoopbackTests
         Assert.All(candidates, c => Assert.Equal(port, c.Port));
     }
 
+    [Fact]
+    public async Task Replays_a_recorded_session()
+    {
+        Assert.SkipUnless(LibDataChannelAvailable(), "libdatachannel is not built (native/libdatachannel/build.sh)");
+        var pairing = Pairing.Pairing.Create() with { Token = RecordedSessionTests.Token };
+        using var session = new DimmerSession(pairing, Random.Shared.Next(40000, 49000), new Settings());
+        var listening = new TaskCompletionSource<IReadOnlyList<Candidate>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        session.Listening += c => listening.TrySetResult(c);
+        session.Start();
+        var candidates = await listening.Task.WaitAsync(Wait, TestContext.Current.CancellationToken);
+        Assert.SkipWhen(candidates.Count == 0, "no IPv4 address on a local network");
+
+        using var phone = new TestPhone(PairingCode.Encode(pairing, candidates));
+        await phone.Open.WaitAsync(Wait, TestContext.Current.CancellationToken);
+        var messages = RecordedSessionTests.Messages();
+        phone.Send(messages[0]);
+        Assert.Equal("welcome", Type(await phone.Next("welcome")));
+        foreach (var message in messages.Skip(1)) phone.Send(message);
+
+        await phone.Next("pong");
+        string state = await phone.Next("state", s => JsonDocument.Parse(s).RootElement.GetProperty("people").GetArrayLength() > 0);
+        var person = JsonDocument.Parse(state).RootElement.GetProperty("people")[0];
+        Assert.Equal(1, person.GetProperty("seat").GetInt32());
+        Assert.Equal(51, person.GetProperty("k").GetArrayLength());
+        Assert.Equal(messages.Count(m => m.Contains("\"type\":\"poses\"")), session.FramesReceived);
+    }
+
     private static string? Type(string message) => JsonDocument.Parse(message).RootElement.GetProperty("type").GetString();
 
     /// <summary>The phone's side of the pairing, as the recorder does it.</summary>

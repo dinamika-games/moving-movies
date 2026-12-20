@@ -277,32 +277,11 @@ public sealed class AppController
 
     // ---- Screens -----------------------------------------------------------------------------
 
-    private IReadOnlyList<(string Key, Screen Screen)> ScreenList()
-    {
-        var all = Feedback.Screens.All;
-        var list = new List<(string, Screen)>();
-        for (int i = 0; i < all.Count; i++)
-        {
-            string? name = all[i].DisplayName;
-            bool unique = !string.IsNullOrWhiteSpace(name) && all.Count(s => s.DisplayName == name) == 1;
-            list.Add((unique ? name! : $"#{i + 1}", all[i]));
-        }
+    private IReadOnlyList<(string Key, Screen Screen)> ScreenList() => ScreenChoice.List(Feedback.Screens);
 
-        return list;
-    }
+    private Screen? ResolveScreen(string key, bool preferSecondary) => ScreenChoice.Resolve(Feedback.Screens, key, preferSecondary);
 
-    private Screen? ResolveScreen(string key, bool preferSecondary)
-    {
-        var list = ScreenList();
-        if (list.Count == 0) return null;
-        var match = list.FirstOrDefault(s => s.Key == key).Screen;
-        if (match is not null) return match;
-        return preferSecondary
-            ? list.FirstOrDefault(s => !s.Screen.IsPrimary).Screen ?? list[0].Screen
-            : list.FirstOrDefault(s => s.Screen.IsPrimary).Screen ?? list[0].Screen;
-    }
-
-    private string KeyOf(Screen? screen) => ScreenList().FirstOrDefault(s => ReferenceEquals(s.Screen, screen) || s.Screen.Bounds == screen?.Bounds).Key ?? "";
+    private string KeyOf(Screen? screen) => ScreenChoice.KeyOf(Feedback.Screens, screen);
 
     private void PlaceFeedback()
     {
@@ -323,15 +302,14 @@ public sealed class AppController
 
     private void RefreshChoices()
     {
-        var screens = ScreenList().Select(s => new Choice(s.Key,
-            $"{s.Key} – {s.Screen.Bounds.Width}×{s.Screen.Bounds.Height}{(s.Screen.IsPrimary ? " (primary)" : "")}")).ToList();
+        var screens = ScreenList().Select(s => new Choice(s.Key, ScreenChoice.Label(s.Key, s.Screen))).ToList();
         var cameras = _cameras.Select(c => new Choice(c.Name, c.Label)).ToList();
         if (cameras.Count == 0) cameras.Add(new Choice("", "No camera found"));
         var models = ModelCatalog.All.Select(m => new Choice(m.Id, m.Description)).ToList();
 
         var dimmed = ResolveScreen(_settings.DimmedScreen, true);
         var places = ScreenList().Where(s => !SameScreen(s.Screen, dimmed)).Select(s => new Choice(s.Key,
-            $"On screen {s.Key} – {s.Screen.Bounds.Width}×{s.Screen.Bounds.Height}{(s.Screen.IsPrimary ? " (primary)" : "")}")).ToList();
+            $"On screen {ScreenChoice.Label(s.Key, s.Screen)}")).ToList();
         places.Add(new Choice(Settings.FeedbackOnMovieScreen, "On the movie screen – small and faint, in a corner"));
         places.Add(new Choice(Settings.FeedbackHidden, "Hidden"));
         var (place, feedbackScreen) = ResolveFeedback();

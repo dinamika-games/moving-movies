@@ -31,9 +31,14 @@ public sealed class PairingWindow : Window
     private readonly Button _copy;
     private readonly TextBlock _status = new() { FontSize = 16, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _details = new() { FontSize = 13, Opacity = 0.7, TextWrapping = TextWrapping.Wrap };
+    private readonly ComboBox _screen = new() { MinWidth = 300 };
+    private bool _settingScreens;
     private string? _shownUrl;
     private IDisposable? _copiedTimer;
     private DateTime _lastDetails;
+
+    /// <summary>The user picked another screen to dim (its key, see <see cref="Ui.Views.ScreenChoice"/>).</summary>
+    public event Action<string>? DimmedScreenChanged;
 
     public PairingWindow(DimmerController controller)
     {
@@ -89,12 +94,27 @@ public sealed class PairingWindow : Window
                 new StackPanel
                 {
                     Orientation = Orientation.Horizontal,
+                    Spacing = 10,
+                    Margin = new Thickness(0, 6, 0, 0),
+                    Children =
+                    {
+                        new TextBlock { Text = "Screen to dim:", VerticalAlignment = VerticalAlignment.Center, FontSize = 13 },
+                        _screen,
+                    },
+                },
+                new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
                     HorizontalAlignment = HorizontalAlignment.Right,
                     Children = { newPairing },
                 },
             },
         };
 
+        _screen.SelectionChanged += (_, _) =>
+        {
+            if (!_settingScreens && _screen.SelectedItem is ScreenItem item) DimmedScreenChanged?.Invoke(item.Key);
+        };
         _controller.Changed += () => Dispatcher.UIThread.Post(Refresh);
         _controller.Snapshot += snapshot =>
         {
@@ -105,6 +125,27 @@ public sealed class PairingWindow : Window
             Dispatcher.UIThread.Post(() => ShowPeople(snapshot));
         };
         Refresh();
+    }
+
+    private sealed record ScreenItem(string Key, string Label)
+    {
+        public override string ToString() => Label;
+    }
+
+    /// <summary>The screens to choose from, and the one that is dimmed.</summary>
+    public void SetScreens(IReadOnlyList<(string Key, string Label)> screens, string selected)
+    {
+        _settingScreens = true;
+        try
+        {
+            var items = screens.Select(s => new ScreenItem(s.Key, s.Label)).ToList();
+            _screen.ItemsSource = items;
+            _screen.SelectedItem = items.FirstOrDefault(i => i.Key == selected) ?? items.FirstOrDefault();
+        }
+        finally
+        {
+            _settingScreens = false;
+        }
     }
 
     private void Refresh()

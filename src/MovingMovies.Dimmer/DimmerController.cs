@@ -54,6 +54,9 @@ public sealed class DimmerController : IDisposable
     /// <summary>The engine's state while the phone sends poses (on a background thread).</summary>
     public event Action<EngineSnapshot>? Snapshot;
 
+    /// <summary>What the overlay shows: the engine's state while the phone sends poses, else the movie at full brightness.</summary>
+    public EngineSnapshot Current => _session?.Current ?? EngineSnapshot.Empty;
+
     /// <summary>Poses received from the phone in the current session.</summary>
     public int FramesReceived => _session?.FramesReceived ?? 0;
 
