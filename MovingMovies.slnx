@@ -3,8 +3,10 @@
     <Project Path="src/MovingMovies.App/MovingMovies.App.csproj" />
     <Project Path="src/MovingMovies.Cli/MovingMovies.Cli.csproj" />
     <Project Path="src/MovingMovies.Core/MovingMovies.Core.csproj" />
+    <Project Path="src/MovingMovies.Dimmer/MovingMovies.Dimmer.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MovingMovies.Core.Tests/MovingMovies.Core.Tests.csproj" />
+    <Project Path="tests/MovingMovies.Dimmer.Tests/MovingMovies.Dimmer.Tests.csproj" />
   </Folder>
 </Solution>

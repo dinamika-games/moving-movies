@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Build for this machine only, so only its native library is copied.
+         Publish for other platforms with: dotnet publish -r <rid> -->
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+    <SelfContained Condition="'$(SelfContained)' == ''">false</SelfContained>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="QRCoder" Version="1.7.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MovingMovies.Core\MovingMovies.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MovingMovies.Dimmer.Tests" />
+  </ItemGroup>
+
+  <!-- libdatachannel, built by native/libdatachannel/build.sh (see CONTRIBUTING.md). -->
+  <PropertyGroup>
+    <NativeDir>$(MSBuildThisFileDirectory)..\..\artifacts\native\$(RuntimeIdentifier)\</NativeDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(NativeDir)*" Link="%(Filename)%(Extension)" Visible="false"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="WarnAboutMissingLibDataChannel" BeforeTargets="Build" Condition="!Exists('$(NativeDir)')">
+    <Warning Text="libdatachannel is not built for $(RuntimeIdentifier); the dimmer can't pair until you run native/libdatachannel/build.sh $(RuntimeIdentifier) (see CONTRIBUTING.md)." />
+  </Target>
+</Project>
