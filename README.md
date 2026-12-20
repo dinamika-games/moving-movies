@@ -295,7 +295,9 @@ underlined letter of each button is an optional keyboard shortcut:
 * **Linux under Wayland** (e.g. GNOME): the overlay runs through XWayland, and GNOME 42 with
   XWayland 22 ignores the click-through of X11 windows. There the overlay steps aside as soon
   as the mouse moves over the movie screen and comes back 3 s later, so the windows below
-  can be clicked; keyboard focus stays with them.
+  can be clicked; keyboard focus stays with them. Newer desktops may honour the
+  click-through: try `MOVING_MOVIES_OVERLAY=click-through` (or force the old way with
+  `step-aside`) in the environment of either app.
 * **Linux**: Avalonia runs on X11 (XWayland under a Wayland session). The overlay is an
   override-redirect X window with an empty input shape, so it stays above full-screen players
   and lets clicks through. Under GNOME Wayland, X11 windows normally cannot stay above
