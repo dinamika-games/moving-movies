@@ -60,7 +60,10 @@ public sealed class DimmerWindow : Window
     private readonly TextBlock _pausedNote = new()
     {
         Text = "Paused: the movie stays bright, and nobody's energy runs down.",
-        FontSize = 12, Foreground = Accent, TextWrapping = TextWrapping.Wrap, IsVisible = false,
+        FontSize = 12,
+        Foreground = Accent,
+        TextWrapping = TextWrapping.Wrap,
+        IsVisible = false,
     };
 
     private bool _settingScreens;
@@ -315,7 +318,9 @@ public sealed class DimmerWindow : Window
                 Text = _controller.FramesReceived == 0
                     ? "Waiting for the first poses: press Start on the phone."
                     : "The phone sees nobody yet. Point it at the sofa.",
-                FontSize = 13, Opacity = 0.7, TextWrapping = TextWrapping.Wrap,
+                FontSize = 13,
+                Opacity = 0.7,
+                TextWrapping = TextWrapping.Wrap,
             });
             return;
         }
@@ -418,7 +423,11 @@ public sealed class DimmerWindow : Window
 
     private static TextBlock Heading(string text) => new()
     {
-        Text = text, FontSize = 13, FontWeight = FontWeight.SemiBold, Opacity = 0.6, Margin = new Thickness(0, 10, 0, 0),
+        Text = text,
+        FontSize = 13,
+        FontWeight = FontWeight.SemiBold,
+        Opacity = 0.6,
+        Margin = new Thickness(0, 10, 0, 0),
     };
 
     private static Control Row(string label, Control control) => new Grid
