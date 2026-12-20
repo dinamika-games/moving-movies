@@ -1,5 +1,10 @@
 // The messages between the recorder and the dimmer over the data channel (JSON). Keep in
-// sync with experimental/dimmer/protocol.mjs.
+// sync with src/MovingMovies.Dimmer/Protocol/Messages.cs.
+//
+// The protocol has a version: the pairing code carries it (pairing.js), and each version of
+// the recorder is deployed at its own URL (…/recorder/v1/, v2/, …), to which the dimmer's QR
+// code points. Changes that keep the protocol update a version in place; only a change that
+// breaks it starts a new version (see web/recorder/README.md).
 //
 // recorder → dimmer, every processed frame:
 //   { type: 'poses', t, w, h, poses: [{ b: [x0, y0, x1, y1], s, k: [x, y, s, … × 17] }], info? }
@@ -9,6 +14,9 @@
 // dimmer → recorder, about 15 times a second:
 //   { type: 'state', people: [{ id, seat, seen, energy, k }], ghosts: [k, …] }
 //   energy: 0..1, how much of the most a person can bank is left; k as above, smoothed.
+
+/** The version of the protocol (and of the pairing code); src/MovingMovies.Dimmer has the same. */
+export const PROTOCOL_VERSION = 1;
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;

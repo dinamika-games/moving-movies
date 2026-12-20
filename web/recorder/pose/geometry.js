@@ -1,5 +1,4 @@
-// Pose geometry the recorder needs, from src/MovingMovies.Core/Pose/PoseTypes.cs (the same
-// as experimental/dimmer/engine/pose.mjs, copied because the two are deployed separately).
+// Pose geometry the recorder needs, ported from src/MovingMovies.Core/Pose/PoseTypes.cs.
 //
 // A pose is { box: { x0, y0, x1, y1 }, score, kp: [{ x, y, s } × 17] } in frame pixels.
 

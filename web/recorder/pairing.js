@@ -1,7 +1,10 @@
-// Decodes the pairing secrets from the URL fragment. See experimental/dimmer/pairing.mjs
-// for the format; keep the two in sync.
+// Decodes the pairing secrets from the URL fragment. See
+// src/MovingMovies.Dimmer/Pairing/PairingCode.cs for the format; keep the two in sync.
 
-export const PAIRING_VERSION = 1;
+import { PROTOCOL_VERSION } from './protocol.js';
+
+/** The pairing code's first byte: the version of the protocol it is for. */
+export const PAIRING_VERSION = PROTOCOL_VERSION;
 
 function fromBase64Url(text) {
   const base64 = text.replaceAll('-', '+').replaceAll('_', '/');
@@ -22,7 +25,7 @@ export function decodePairing(fragment) {
 
   const version = take(1)[0];
   if (version !== PAIRING_VERSION) {
-    throw new Error(`The pairing code has version ${version}, but this page understands ${PAIRING_VERSION}. Reload the page.`);
+    throw new Error(`This pairing code is for version ${version} of the recorder, but this page is version ${PAIRING_VERSION}. Scan the QR code on the movie computer again.`);
   }
   const token = take(16);
   const dimmerUfrag = text();

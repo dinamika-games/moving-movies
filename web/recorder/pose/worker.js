@@ -1,4 +1,4 @@
-// The pose estimation, off the main thread, as in ../learn-by-boxing: the camera's frames
+// The pose estimation, off the main thread, as in learn-by-boxing (another Dinamika game): the camera's frames
 // come straight into the worker (a stream of VideoFrames where the browser can, else
 // ImageBitmaps from the page), the newest one is processed and the ones that came meanwhile
 // are dropped, so the poses never lag behind. Following people (RTMPose) runs here, on the
@@ -25,6 +25,7 @@
 
 import { AutoBrightness } from './auto-brightness.js';
 import { Finder, PoseFollower } from './follower.js';
+import { turnFor, upright } from './frames.js';
 import { pickBackend, threads } from './ort.js';
 import { RtmPose } from './rtmpose.js';
 
@@ -55,12 +56,7 @@ const turning = { side: null, facing: 'user', turn: 0, swap: false, swapKnown: f
 let turnBuffer = new Uint8ClampedArray(0);
 
 function guessTurn() {
-  if (turning.side === null) return 0;
-  // NOTE: Worked out for a front camera whose frames aren't mirrored, with the gravity
-  // sensor as in the spec; a back camera sees the other way.
-  let turn = turning.side === 'left' ? 90 : 270;
-  if (turning.facing === 'environment') turn = 360 - turn;
-  return turning.swap ? (turn + 180) % 360 : turn;
+  return turnFor(turning.side, turning.facing, turning.swap);
 }
 
 function setTurn(turn) {
@@ -109,40 +105,6 @@ async function init({ modelBase, detector, follow, find }) {
   ]);
   follower = new PoseFollower(finder, tracker);
   post({ type: 'ready', backend: { tracker: tracker.backend, detector: finder.backend }, threads: threads() });
-}
-
-/**
- * Turns RGBA `source` (width × height) by `rotation` degrees clockwise, then mirrors it if
- * `flip`, as a VideoFrame says to show it. Exported for the tests.
- */
-export function upright(source, width, height, rotation, flip, target) {
-  const turned = rotation === 90 || rotation === 270;
-  const w = turned ? height : width;
-  const h = turned ? width : height;
-  const src = new Uint32Array(source.buffer, source.byteOffset, width * height);
-  const dst = new Uint32Array(target.buffer, target.byteOffset, w * h);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const ox = flip ? w - 1 - x : x;
-      let sx;
-      let sy;
-      if (rotation === 90) {
-        sx = y;
-        sy = height - 1 - ox;
-      } else if (rotation === 180) {
-        sx = width - 1 - ox;
-        sy = height - 1 - y;
-      } else if (rotation === 270) {
-        sx = width - 1 - y;
-        sy = ox;
-      } else {
-        sx = ox;
-        sy = y;
-      }
-      dst[y * w + x] = src[sy * width + sx];
-    }
-  }
-  return { width: w, height: h };
 }
 
 /** The pixels as RGBA, upright: straight from the VideoFrame's memory where we can, else through a canvas. */

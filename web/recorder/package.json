@@ -1,0 +1,14 @@
+{
+  "name": "moving-movies-recorder",
+  "private": true,
+  "description": "The phone's page of Moving Movies Dimmer: finds the poses and sends them to the dimmer",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "build": "./build.sh"
+  }
+}

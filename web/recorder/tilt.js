@@ -8,13 +8,18 @@ const MARGIN = 3;
 const STEADY_MS = 600;
 
 export class Tilt {
-  /** `onChange(side)`: 'up' (upright), 'down', 'left' or 'right' (the edge that points down). */
-  constructor(onChange) {
+  /**
+   * `onChange(side)`: 'up' (upright), 'down', 'left' or 'right' (the edge that points down).
+   * `options.events` gives the devicemotion events (null: none, the tests call handle), and
+   * `options.now` the time in ms.
+   */
+  constructor(onChange, { events = window, now = () => performance.now() } = {}) {
     this.onChange = onChange;
+    this.now = now;
     this.side = 'up';
     this.candidate = null;
     this.since = 0;
-    window.addEventListener('devicemotion', (event) => this.handle(event.accelerationIncludingGravity));
+    events?.addEventListener('devicemotion', (event) => this.handle(event.accelerationIncludingGravity));
   }
 
   handle(g) {
@@ -29,7 +34,7 @@ export class Tilt {
       this.candidate = null;
       return;
     }
-    const now = performance.now();
+    const now = this.now();
     if (side !== this.candidate) {
       this.candidate = side;
       this.since = now;
