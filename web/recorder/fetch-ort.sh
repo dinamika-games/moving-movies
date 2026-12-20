@@ -1,10 +1,11 @@
 #!/bin/sh
 # Puts the files of ONNX Runtime Web the recorder loads into ort/ (not in git): the page must
-# serve them itself, as its threads must come from its own origin. The Pages workflow runs
-# this too.
+# serve them itself, as its threads must come from its own origin. build.sh runs this too.
+#
+# Usage: fetch-ort.sh [DIR]   default: next to this script (DIR/ort)
 set -eu
 VERSION=1.31.1
-DIR=$(cd "$(dirname "$0")" && pwd)
+DIR=${1:-$(cd "$(dirname "$0")" && pwd)}
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 curl -sfL "https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-$VERSION.tgz" | tar xz -C "$TMP"

@@ -29,6 +29,19 @@ dotnet test
 dotnet format whitespace --verify-no-changes   # the formatting check that CI runs
 ```
 
+## The recorder (the phone's page)
+
+`web/recorder/` is plain JavaScript without a build step or dependencies; its tests need
+[Node.js](https://nodejs.org/) 22 or newer:
+
+```bash
+cd web/recorder
+npm test
+```
+
+See [web/recorder/README.md](web/recorder/README.md) for running it locally with a phone and
+for how its versions work.
+
 ## libdatachannel (for Moving Movies Dimmer)
 
 The Dimmer talks WebRTC to the phone through

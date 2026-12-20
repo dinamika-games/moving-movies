@@ -179,7 +179,13 @@ the sofa, and press *Start*. The first start downloads the pose models (about 40
 keeps them for the next time. The phone shows the dark feedback (skeletons, and a ring
 with each person's energy), while the computer dims the movie. Keep the phone plugged in:
 finding poses all evening drains the battery. The page keeps the screen on while it runs.
-If the phone loses the connection, reload the page: it connects again with the same link.
+The phone keeps the link: if the connection drops (the Wi-Fi, a restarted dimmer), it
+connects again by itself, and opening the page again later (or reloading it) connects to
+the same computer. After a *New pairing*, scan the new QR code.
+
+The phone's page (the *recorder*) is served from GitHub Pages at
+`https://dinamika-games.github.io/moving-movies/recorder/v1/`; see
+[web/recorder/README.md](web/recorder/README.md) for running it locally.
 
 ### Continuous integration and releases
 
@@ -193,7 +199,11 @@ If the phone loses the connection, reload the page: it connects again with the s
   hold `MovingMovies.app` (with the camera permission text); the organization's shared
   workflow signs and notarizes them and replaces the unsigned zips. Started by hand without
   a tag, it only uploads the packages as workflow artifacts.
-* Both restore the Git LFS models from a cache to spare the LFS bandwidth quota.
+* `.github/workflows/pages.yaml` deploys the phone's page (`web/recorder/`) to GitHub Pages
+  on every push to `main` that touches it: every version at `recorder/vN/`, the older ones
+  built from the tags `recorder-vN` (see [web/recorder/README.md](web/recorder/README.md)).
+  CI runs its tests (`npm test`) next to the .NET ones.
+* All of them restore the Git LFS models from a cache to spare the LFS bandwidth quota.
 
 If you start a framework-dependent build directly (not through `dotnet run`) and .NET 10 is
 installed in your home directory, set `DOTNET_ROOT=$HOME/.dotnet`.
@@ -312,6 +322,8 @@ src/MovingMovies.Dimmer      Moving Movies Dimmer (in progress; Core + Ui): pair
                              the phone's poses over WebRTC (libdatachannel) into the engine
 src/MovingMovies.Cli         developer tool (Core + Vision): `pose IMAGE [model]`, `follow IMAGE [model]`,
                              `blur-faces DIR`
+web/recorder/                the phone's page for the Dimmer (plain JavaScript, ONNX Runtime Web): the camera,
+                             the poses, WebRTC to the dimmer, the feedback; `npm test`
 models/                      bundled RTMO and RTMPose-t pose models (Git LFS)
 third-party/libdatachannel   WebRTC library for the Dimmer (git submodule, pinned to a release)
 native/libdatachannel/       build.sh: builds it into artifacts/native/<rid>/ (see CONTRIBUTING.md)
@@ -319,13 +331,16 @@ tests/MovingMovies.Core.Tests    exercises, tracking, brightness, settings (synt
 tests/MovingMovies.Vision.Tests  the bundled models on a sample photo, following, the camera
 tests/MovingMovies.Dimmer.Tests  pairing code and store, protocol, and a loopback phone over libdatachannel
 dev/                         publish.sh / publish.ps1 (local builds), package.sh (release zips), macos/Info.plist,
-                             diagrams/ (the SVGs in docs/), recording/ (the GIF of this README)
+                             build-pages.sh (the Pages site), diagrams/ (the SVGs in docs/),
+                             recording/ (the GIF of this README)
 docs/                        the GIF (Git LFS) and the diagrams of this README
-.github/workflows/           ci.yaml (checks on every push), publish.yaml (release packages, notarization)
+.github/workflows/           ci.yaml (checks on every push), publish.yaml (release packages, notarization),
+                             pages.yaml (the recorder on GitHub Pages)
 ```
 
 ```bash
 dotnet test
+(cd web/recorder && npm test)
 dotnet run --project src/MovingMovies.Cli -- pose photo.jpg      # prints keypoints, writes photo.jpg.pose.png
 python3 dev/diagrams/make_diagrams.py                             # redraws docs/*.svg
 ```

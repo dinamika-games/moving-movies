@@ -28,8 +28,7 @@ internal static class Program
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 
-        // TODO: Point to web/recorder/v1/ on GitHub Pages once it is deployed (step 4 of the plan).
-        string baseUrl = "https://dinamika-games.github.io/moving-movies/experimental/recorder/";
+        string baseUrl = PairingCode.DefaultBaseUrl;
         int port = 50000;
         bool newPairing = false, verbose = false, headless = false;
         string pairingFile = Path.Combine(Settings.AppDataDir, "dimmer-pairing.json");

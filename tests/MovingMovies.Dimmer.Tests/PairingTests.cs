@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using MovingMovies.Dimmer.Pairing;
 
 namespace MovingMovies.Dimmer.Tests;
@@ -13,7 +14,7 @@ public class PairingTests
 
     /// <summary>
     /// Made by the spike's encoder (experimental/dimmer/pairing.mjs on the experimental branch)
-    /// from the values below, which the recorder decodes.
+    /// from the values below. The recorder's tests (web/recorder/test/pairing.test.js) decode it.
     /// </summary>
     private const string SpikeFragment =
         "AQABAgMEBQYHCAkKCwwNDg8IZFVmcmFnMDEYZGltbWVyUGFzc3dvcmQwMTIzNDU2Nzg5CHBVZnJhZzAxGHBob25lUGFzc3dvcmQwMTIzNDU2Nzg5MKurq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urAsCoAQbDUAoAAALDUA";
@@ -52,6 +53,20 @@ public class PairingTests
         // Short enough for a QR code that can be scanned from the sofa, and safe in a URL.
         Assert.InRange(url.Length, 100, 250);
         Assert.Matches("^[A-Za-z0-9_-]+$", url.Split('#')[1]);
+    }
+
+    [Fact]
+    public void Same_version_as_the_recorder()
+    {
+        // NOTE: The recorder is in the repository, next to the tests (not in their output).
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MovingMovies.slnx"))) dir = dir.Parent;
+        Assert.NotNull(dir);
+        var protocol = File.ReadAllText(Path.Combine(dir.FullName, "web", "recorder", "protocol.js"));
+        var match = Regex.Match(protocol, @"^export const PROTOCOL_VERSION = (\d+);$", RegexOptions.Multiline);
+        Assert.True(match.Success, "No PROTOCOL_VERSION in web/recorder/protocol.js");
+        Assert.Equal(PairingCode.Version.ToString(), match.Groups[1].Value);
+        Assert.EndsWith($"/recorder/v{PairingCode.Version}/", PairingCode.DefaultBaseUrl);
     }
 
     [Fact]

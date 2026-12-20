@@ -24,7 +24,17 @@ namespace MovingMovies.Dimmer.Pairing;
 /// </remarks>
 public static class PairingCode
 {
+    /// <summary>
+    /// The version of the protocol between the dimmer and the recorder (PROTOCOL_VERSION in
+    /// web/recorder/protocol.js): the pairing code's first byte, and the recorder's version the
+    /// QR code points to (<see cref="DefaultBaseUrl"/>).
+    /// </summary>
     public const byte Version = 1;
+
+    /// <summary>
+    /// The recorder of this version on GitHub Pages (deployed by .github/workflows/pages.yaml).
+    /// </summary>
+    public static readonly string DefaultBaseUrl = $"https://dinamika-games.github.io/moving-movies/recorder/v{Version}/";
 
     public static string Encode(Pairing pairing, IReadOnlyList<Candidate> candidates) =>
         Encode(pairing.Token, pairing.DimmerUfrag, pairing.DimmerPwd, pairing.PhoneUfrag, pairing.PhonePwd, pairing.Fingerprint, candidates);
