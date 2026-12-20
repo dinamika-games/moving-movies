@@ -84,12 +84,49 @@ public sealed class DimmerSession : IDisposable
     /// <summary>Poses received from the phone since the start.</summary>
     public int FramesReceived => Volatile.Read(ref _framesReceived);
 
+    /// <summary>
+    /// Starts listening. Throws if libdatachannel is missing; if the port is still taken (e.g.
+    /// by the connection of the previous pairing, which libdatachannel frees in the
+    /// background), it keeps trying.
+    /// </summary>
     public void Start()
     {
-        Listen();
         _ticker.Change(TickInterval, TickInterval);
+        try
+        {
+            Listen();
+        }
+        catch (InvalidOperationException e)
+        {
+            Log?.Invoke($"could not listen yet ({e.Message}); trying again");
+            _ = ListenUntilItWorksAsync(RetryDelay);
+        }
     }
 
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(250);
+    private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(2);
+
+    /// <summary>Listens again after <paramref name="delay"/>, and keeps trying until it works or the session ends.</summary>
+    private async Task ListenUntilItWorksAsync(TimeSpan delay)
+    {
+        while (true)
+        {
+            await Task.Delay(delay);
+            try
+            {
+                Listen();
+                return;
+            }
+            catch (Exception e)
+            {
+                // NOTE: Nobody waits for this task: an escaping exception would leave the dimmer deaf.
+                Log?.Invoke($"could not listen ({e.Message}); trying again");
+                delay = TimeSpan.FromTicks(Math.Min(MaxRetryDelay.Ticks, Math.Max(RetryDelay.Ticks, delay.Ticks * 2)));
+            }
+        }
+    }
+
+    /// <summary>A new connection that listens for the phone. Throws if libdatachannel refuses.</summary>
     private void Listen()
     {
         PhoneConnection connection;
@@ -118,7 +155,20 @@ public sealed class DimmerSession : IDisposable
         };
         connection.Message += text => OnMessage(connection, text);
         connection.Closed += reason => OnClosed(connection, reason);
-        connection.Start();
+        try
+        {
+            connection.Start();
+        }
+        catch
+        {
+            lock (_lock)
+            {
+                if (_connection == connection) _connection = null;
+            }
+
+            connection.Dispose();
+            throw;
+        }
     }
 
     private void OnClosed(PhoneConnection connection, string reason)
@@ -137,11 +187,10 @@ public sealed class DimmerSession : IDisposable
         if (wasPhone) PhoneDisconnected?.Invoke(reason);
         Brightness?.Invoke(FullBrightness);
         // NOTE: Not from within libdatachannel's callback, which deleting the connection would wait for.
-        _ = Task.Run(async () =>
+        _ = Task.Run(() =>
         {
             connection.Dispose();
-            await Task.Delay(500);
-            Listen();
+            return ListenUntilItWorksAsync(TimeSpan.FromMilliseconds(500));
         });
     }
 

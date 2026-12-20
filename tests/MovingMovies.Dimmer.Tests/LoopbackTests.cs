@@ -122,6 +122,28 @@ public class LoopbackTests
         }
     }
 
+    [Fact]
+    public async Task Keeps_trying_while_the_port_is_taken()
+    {
+        Assert.SkipUnless(LibDataChannelAvailable(), "libdatachannel is not built (native/libdatachannel/build.sh)");
+        int port = Random.Shared.Next(40000, 49000);
+        var taken = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Any, port));
+        using var session = new DimmerSession(Pairing.Pairing.Create(), port, new Settings());
+        var listening = new TaskCompletionSource<IReadOnlyList<Candidate>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var log = new ConcurrentQueue<string>();
+        session.Log += log.Enqueue;
+        session.Listening += c => listening.TrySetResult(c);
+        session.Start();
+
+        await Task.Delay(1000, TestContext.Current.CancellationToken);
+        Assert.False(listening.Task.IsCompleted, "listened although the port was taken");
+        Assert.Contains(log, line => line.Contains("could not listen"));
+
+        taken.Dispose();
+        var candidates = await listening.Task.WaitAsync(Wait, TestContext.Current.CancellationToken);
+        Assert.All(candidates, c => Assert.Equal(port, c.Port));
+    }
+
     private static string? Type(string message) => JsonDocument.Parse(message).RootElement.GetProperty("type").GetString();
 
     /// <summary>The phone's side of the pairing, as the recorder does it.</summary>

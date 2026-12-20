@@ -47,7 +47,17 @@ public sealed class PairingWindow : Window
         _copy.Click += async (_, _) => await CopyAsync();
         var newPairing = new Button { Content = "New pairing" };
         ToolTip.SetTip(newPairing, "Forget this pairing and make a new code; the old link stops working.");
-        newPairing.Click += (_, _) => _ = Task.Run(_controller.NewPairing);
+        newPairing.Click += (_, _) => _ = Task.Run(() =>
+        {
+            try
+            {
+                _controller.NewPairing();
+            }
+            catch (Exception e)
+            {
+                Dispatcher.UIThread.Post(() => (_status.Text, _details.Text) = ("Could not make a new pairing.", e.Message));
+            }
+        });
 
         // NOTE: A quiet zone of white around the code, which scanners need, also on the dark theme.
         _qrFrame = new Border
