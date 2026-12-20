@@ -5,7 +5,8 @@ running the app, the project layout, and how CI builds the releases.
 
 ## Cloning
 
-The pose models are in Git LFS, and libdatachannel (for the Dimmer) is a git submodule:
+The pose models are in Git LFS, and libdatachannel and Mbed TLS (for the Dimmer) are git
+submodules:
 
 ```bash
 git clone --recurse-submodules https://github.com/dinamika-games/moving-movies.git
@@ -51,6 +52,14 @@ the C# code calls through its C API (P/Invoke). We build it ourselves from the s
 build and every release uses the same version. Nobody has to install it: the release zips
 of the Dimmer carry it.
 
+For DTLS (the encryption of the connection) it uses [Mbed TLS](https://github.com/Mbed-TLS/mbedtls),
+from `third-party/mbedtls` (a submodule pinned to a 3.6 LTS release), built as a static
+library into libdatachannel. The library then needs nothing beyond the operating system:
+no OpenSSL (which macOS and Windows don't have), no Visual C++ Redistributable on Windows
+(the C runtime is linked in), and on Linux only glibc (libstdc++ is linked in). The
+default config of Mbed TLS lacks DTLS-SRTP, which libdatachannel's code needs; the script
+turns it on.
+
 **Why we build it and don't take a package:** the Dimmer needs libdatachannel 0.25 or later.
 Only from 0.25 on can the C API skip the check of the phone's DTLS fingerprint
 (`disableFingerprintVerification`, as the phone never sends it during our pairing), set our
@@ -58,11 +67,11 @@ own ICE credentials (`rtcSetLocalDescriptionEx`), and load the dimmer's certific
 files (`certificatePemFile`, `keyPemFile`, to resume a pairing after a restart). Linux
 distributions don't ship it (Ubuntu 26.04 has no package) or ship older versions.
 
-**What you need:** CMake 3.13 or later, a C++17 compiler and the OpenSSL headers.
+**What you need:** CMake 3.13 or later and a C++17 compiler.
 
-* Ubuntu/Debian: `sudo apt install cmake build-essential libssl-dev`
-* macOS: `xcode-select --install`, then `brew install cmake openssl@3`
-* Windows: Visual Studio with the C++ workload, CMake, and OpenSSL (e.g. through vcpkg)
+* Ubuntu/Debian: `sudo apt install cmake build-essential`
+* macOS: `xcode-select --install`, then `brew install cmake`
+* Windows: Visual Studio with the C++ workload and CMake; run the script in Git Bash
 
 **Building:**
 
@@ -72,7 +81,9 @@ native/libdatachannel/build.sh osx-x64     # for another rid of the same OS (mac
 ```
 
 It builds only what the Dimmer needs: data channels, without media and WebSockets
-(`NO_MEDIA`, `NO_WEBSOCKET`). The script fetches the submodules if they are missing.
+(`NO_MEDIA`, `NO_WEBSOCKET`). The script fetches the submodules if they are missing. CI
+builds it on each platform (`.github/workflows/native.yaml`), cached until a submodule or
+the script changes.
 
 **Updating to a new release** of libdatachannel:
 
@@ -87,4 +98,8 @@ git add third-party/libdatachannel
 ```
 
 Check the release notes for changes to `include/rtc/rtc.h`. The structs there are passed to
-the library as they are, so the C# declarations must match them field by field.
+the library as they are, so the C# declarations must match them field by field. Update the
+versions in `THIRD_PARTY_NOTICES.md` too.
+
+**Updating Mbed TLS** works the same way in `third-party/mbedtls` (stay on the 3.6 LTS
+line, tags `v3.6.x`; its own submodule `framework` is needed for its CMake).
