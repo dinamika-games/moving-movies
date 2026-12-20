@@ -1,0 +1,4 @@
+# Linked to (locally) or copied from (deployed) the models/ of the repository.
+models
+# ONNX Runtime Web, from fetch-ort.sh.
+ort
