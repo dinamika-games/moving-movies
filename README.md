@@ -47,8 +47,8 @@ Download the zip for the computer's system from the
 | Webcam on the computer | `moving-movies-<version>-<platform>.zip` | `MovingMovies` (`MovingMovies.app` on macOS) |
 | Phone in front of the sofa | `moving-movies-dimmer-<version>-<platform>.zip` | `MovingMovies.Dimmer` (`MovingMovies Dimmer.app` on macOS) |
 
-`<platform>` is `win-x64` (Windows), `osx-arm64` (Macs with Apple silicon), `osx-x64` (Intel
-Macs) or `linux-x64`. The Dimmer is much smaller: it carries no pose models, because the
+`<platform>` is `windows-x86_64`, `macos-arm64` (Macs with Apple silicon), `macos-x86_64`
+(Intel Macs) or `linux-x86_64`. The Dimmer is much smaller: it carries no pose models, because the
 phone finds the poses.
 
 ## Exercises
@@ -145,7 +145,8 @@ To build stand-alone versions (no .NET needed on the target machine):
 ```bash
 dev/publish.sh                    # or: dev/publish.ps1  → publish/<rid>/
 dev/publish.sh osx-arm64          # just one platform
-dev/package.sh 1.0.0              # release zips → dist/ (what the release workflow runs)
+dev/package.sh 1.0.0 linux-x64    # release zips of both apps → dist/ (what the release workflow runs;
+                                  # needs libdatachannel built for each platform, see CONTRIBUTING.md)
 ```
 
 ### Running Moving Movies Dimmer
@@ -192,12 +193,18 @@ The phone's page (the *recorder*) is served from GitHub Pages at
 * `.github/workflows/ci.yaml` runs on every pull request and every push to `main`: the
   formatting check (`dotnet format whitespace --verify-no-changes`), then build and tests on
   Linux, Windows, macOS on Apple Silicon and on Intel, and a dry run of the packaging.
+* `.github/workflows/native.yaml` builds libdatachannel (with Mbed TLS) for the Dimmer on
+  each of these platforms, for both other workflows; the result is cached until a
+  submodule or `native/libdatachannel/build.sh` changes. With it, the Dimmer's loopback
+  tests run on every platform (and fail rather than skip if it is missing).
 * `.github/workflows/publish.yaml` runs when a GitHub release is published (tag `v1.2.3`):
-  it tests, packages single-file, self-contained builds for Linux, Windows and macOS (Apple
-  Silicon and Intel) with the models, the license and the third-party notices
-  (`moving-movies-1.2.3-<platform>.zip`), and attaches them to the release. The macOS zips
-  hold `MovingMovies.app` (with the camera permission text); the organization's shared
-  workflow signs and notarizes them and replaces the unsigned zips. Started by hand without
+  it tests, packages single-file, self-contained builds of both apps for Linux, Windows and
+  macOS (Apple Silicon and Intel) with the license and the third-party notices, and
+  attaches them to the release: `moving-movies-1.2.3-<platform>.zip` with the models, and
+  `moving-movies-dimmer-1.2.3-<platform>.zip` with libdatachannel. The macOS zips hold
+  `MovingMovies.app` (with the camera permission text) and `MovingMovies Dimmer.app` (with
+  the local network permission text); the organization's shared workflow signs and
+  notarizes them and replaces the unsigned zips. Started by hand without
   a tag, it only uploads the packages as workflow artifacts.
 * `.github/workflows/pages.yaml` deploys the phone's page (`web/recorder/`) to GitHub Pages
   on every push to `main` that touches it: every version at `recorder/vN/`, the older ones
@@ -326,15 +333,17 @@ web/recorder/                the phone's page for the Dimmer (plain JavaScript, 
                              the poses, WebRTC to the dimmer, the feedback; `npm test`
 models/                      bundled RTMO and RTMPose-t pose models (Git LFS)
 third-party/libdatachannel   WebRTC library for the Dimmer (git submodule, pinned to a release)
+third-party/mbedtls          its DTLS (git submodule, 3.6 LTS), linked in statically
 native/libdatachannel/       build.sh: builds it into artifacts/native/<rid>/ (see CONTRIBUTING.md)
 tests/MovingMovies.Core.Tests    exercises, tracking, brightness, settings (synthetic poses)
 tests/MovingMovies.Vision.Tests  the bundled models on a sample photo, following, the camera
 tests/MovingMovies.Dimmer.Tests  pairing code and store, protocol, and a loopback phone over libdatachannel
-dev/                         publish.sh / publish.ps1 (local builds), package.sh (release zips), macos/Info.plist,
+dev/                         publish.sh / publish.ps1 (local builds), package.sh (release zips), macos/ (Info.plists),
                              build-pages.sh (the Pages site), diagrams/ (the SVGs in docs/),
                              recording/ (the GIF of this README)
 docs/                        the GIF (Git LFS) and the diagrams of this README
 .github/workflows/           ci.yaml (checks on every push), publish.yaml (release packages, notarization),
+                             native.yaml (libdatachannel on each platform),
                              pages.yaml (the recorder on GitHub Pages)
 ```
 

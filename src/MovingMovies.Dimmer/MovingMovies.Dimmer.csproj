@@ -28,6 +28,13 @@
     <None Include="$(NativeDir)*" Link="%(Filename)%(Extension)" Visible="false"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- The release needs no debug symbols or import libraries (as in MovingMovies.App). -->
+  <Target Name="RemoveNativeBuildArtifacts" AfterTargets="Publish">
+    <ItemGroup>
+      <_NativeArtifact Include="$(PublishDir)*.pdb;$(PublishDir)*.lib" />
+    </ItemGroup>
+    <Delete Files="@(_NativeArtifact)" />
+  </Target>
   <Target Name="WarnAboutMissingLibDataChannel" BeforeTargets="Build" Condition="!Exists('$(NativeDir)')">
     <!-- NOTE: A message, not a warning: CI builds with -warnaserror, and the solution builds without it. -->
     <Message Importance="high" Text="libdatachannel is not built for $(RuntimeIdentifier); the dimmer can't pair until you run native/libdatachannel/build.sh $(RuntimeIdentifier) (see CONTRIBUTING.md)." />

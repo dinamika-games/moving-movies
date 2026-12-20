@@ -1,0 +1,64 @@
+name: Native libraries
+
+# NOTE (mristin):
+# Builds libdatachannel (with Mbed TLS) for Moving Movies Dimmer on each platform we ship for,
+# with native/libdatachannel/build.sh, and uploads each as the artifact native-<rid>, holding
+# what goes into artifacts/native/<rid>/. ci.yaml and publish.yaml call this workflow.
+#
+# The build takes minutes (Windows the longest), so we cache the result, keyed by the
+# commits of the submodules and by the build script: the submodules are only checked out
+# when the cache misses.
+
+on:
+  workflow_call:
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  libdatachannel:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # NOTE: The oldest Ubuntu runner, so that the library runs on older glibc too.
+          - rid: linux-x64
+            os: ubuntu-22.04
+          - rid: win-x64
+            os: windows-latest
+          - rid: osx-arm64
+            os: macos-latest
+          - rid: osx-x64
+            os: macos-15-intel
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Determine the cache key
+        id: key
+        run: |
+          submodules="$(git ls-tree HEAD third-party/ | git hash-object --stdin)"
+          script="$(git hash-object native/libdatachannel/build.sh)"
+          echo "key=libdatachannel-${{ matrix.rid }}-${submodules}-${script}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the library
+        id: cache
+        uses: actions/cache@v5
+        with:
+          path: artifacts/native/${{ matrix.rid }}
+          key: ${{ steps.key.outputs.key }}
+
+      - name: Build the library
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: native/libdatachannel/build.sh ${{ matrix.rid }}
+
+      - name: Upload the library
+        uses: actions/upload-artifact@v6
+        with:
+          name: native-${{ matrix.rid }}
+          path: artifacts/native/${{ matrix.rid }}/
+          if-no-files-found: error

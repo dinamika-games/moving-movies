@@ -18,13 +18,55 @@ public class LoopbackTests
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(15);
 
-    private static bool LibDataChannelAvailable() =>
-        NativeLibrary.TryLoad("datachannel", typeof(Rtc).Assembly, null, out _);
+    /// <summary>
+    /// Skips the test without libdatachannel, unless MOVING_MOVIES_REQUIRE_LIBDATACHANNEL is 1
+    /// (as in CI, which builds it): then it fails, so that the tests can't pass by skipping.
+    /// </summary>
+    private static void RequireLibDataChannel()
+    {
+        if (NativeLibrary.TryLoad("datachannel", typeof(Rtc).Assembly, null, out _)) return;
+        const string missing = "libdatachannel is not built (native/libdatachannel/build.sh)";
+        if (Environment.GetEnvironmentVariable("MOVING_MOVIES_REQUIRE_LIBDATACHANNEL") == "1") Assert.Fail(missing);
+        Assert.Skip(missing);
+    }
+
+    /// <summary>
+    /// Takes the UDP port the way libjuice listens: on a dual-stack IPv6 socket, IPv4 only
+    /// where there's no IPv6.
+    /// </summary>
+    /// <remarks>
+    /// An IPv4 socket alone doesn't take the port on macOS: there, the dual-stack socket of
+    /// libjuice still binds to [::] beside it. On Windows, a socket on the wildcard address
+    /// doesn't take the port from one bound to a specific address, unless it is exclusive.
+    /// </remarks>
+    private static System.Net.Sockets.Socket TakeUdpPort(int port)
+    {
+        if (System.Net.Sockets.Socket.OSSupportsIPv6)
+        {
+            var socket = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetworkV6, System.Net.Sockets.SocketType.Dgram, System.Net.Sockets.ProtocolType.Udp) { DualMode = true };
+            try
+            {
+                if (OperatingSystem.IsWindows()) socket.ExclusiveAddressUse = true;
+                socket.Bind(new System.Net.IPEndPoint(System.Net.IPAddress.IPv6Any, port));
+                return socket;
+            }
+            catch
+            {
+                socket.Dispose();
+                throw;
+            }
+        }
+
+        var v4 = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.Sockets.SocketType.Dgram, System.Net.Sockets.ProtocolType.Udp);
+        if (OperatingSystem.IsWindows()) v4.ExclusiveAddressUse = true;
+        v4.Bind(new System.Net.IPEndPoint(System.Net.IPAddress.Any, port));
+        return v4;
+    }
 
     [Fact]
     public async Task Pairs_and_exchanges_poses_and_state()
     {
-        Assert.SkipUnless(LibDataChannelAvailable(), "libdatachannel is not built (native/libdatachannel/build.sh)");
+        RequireLibDataChannel();
         var pairing = Pairing.Pairing.Create();
         using var session = new DimmerSession(pairing, Random.Shared.Next(40000, 49000), new Settings());
         var listening = new TaskCompletionSource<IReadOnlyList<Candidate>>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -53,7 +95,7 @@ public class LoopbackTests
     [Fact]
     public async Task Drops_a_phone_with_the_wrong_token_and_listens_again()
     {
-        Assert.SkipUnless(LibDataChannelAvailable(), "libdatachannel is not built (native/libdatachannel/build.sh)");
+        RequireLibDataChannel();
         var pairing = Pairing.Pairing.Create();
         using var session = new DimmerSession(pairing, Random.Shared.Next(40000, 49000), new Settings());
         var listening = new BlockingCollection<IReadOnlyList<Candidate>>();
@@ -80,7 +122,7 @@ public class LoopbackTests
     [Fact]
     public async Task A_new_pairing_listens_on_the_same_port_and_the_old_link_stops_working()
     {
-        Assert.SkipUnless(LibDataChannelAvailable(), "libdatachannel is not built (native/libdatachannel/build.sh)");
+        RequireLibDataChannel();
         var dir = Path.Combine(Path.GetTempPath(), $"mm-pairing-{Guid.NewGuid():N}");
         try
         {
@@ -125,9 +167,9 @@ public class LoopbackTests
     [Fact]
     public async Task Keeps_trying_while_the_port_is_taken()
     {
-        Assert.SkipUnless(LibDataChannelAvailable(), "libdatachannel is not built (native/libdatachannel/build.sh)");
+        RequireLibDataChannel();
         int port = Random.Shared.Next(40000, 49000);
-        var taken = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Any, port));
+        using var taken = TakeUdpPort(port);
         using var session = new DimmerSession(Pairing.Pairing.Create(), port, new Settings());
         var listening = new TaskCompletionSource<IReadOnlyList<Candidate>>(TaskCreationOptions.RunContinuationsAsynchronously);
         var log = new ConcurrentQueue<string>();
@@ -147,7 +189,7 @@ public class LoopbackTests
     [Fact]
     public async Task Replays_a_recorded_session()
     {
-        Assert.SkipUnless(LibDataChannelAvailable(), "libdatachannel is not built (native/libdatachannel/build.sh)");
+        RequireLibDataChannel();
         var pairing = Pairing.Pairing.Create() with { Token = RecordedSessionTests.Token };
         using var session = new DimmerSession(pairing, Random.Shared.Next(40000, 49000), new Settings());
         var listening = new TaskCompletionSource<IReadOnlyList<Candidate>>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -168,7 +210,13 @@ public class LoopbackTests
         var person = JsonDocument.Parse(state).RootElement.GetProperty("people")[0];
         Assert.Equal(1, person.GetProperty("seat").GetInt32());
         Assert.Equal(51, person.GetProperty("k").GetArrayLength());
-        Assert.Equal(messages.Count(m => m.Contains("\"type\":\"poses\"")), session.FramesReceived);
+        // NOTE: The state can come back before the last poses are in (the machine may be busy,
+        // e.g. with other tests); the channel is reliable, so they all arrive.
+        int sent = messages.Count(m => m.Contains("\"type\":\"poses\""));
+        var deadline = DateTime.UtcNow + Wait;
+        while (session.FramesReceived < sent && DateTime.UtcNow < deadline)
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        Assert.Equal(sent, session.FramesReceived);
     }
 
     private static string? Type(string message) => JsonDocument.Parse(message).RootElement.GetProperty("type").GetString();

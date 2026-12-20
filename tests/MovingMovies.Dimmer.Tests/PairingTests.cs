@@ -63,7 +63,8 @@ public class PairingTests
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MovingMovies.slnx"))) dir = dir.Parent;
         Assert.NotNull(dir);
         var protocol = File.ReadAllText(Path.Combine(dir.FullName, "web", "recorder", "protocol.js"));
-        var match = Regex.Match(protocol, @"^export const PROTOCOL_VERSION = (\d+);$", RegexOptions.Multiline);
+        // NOTE: On Windows, git may check the file out with CRLF line endings.
+        var match = Regex.Match(protocol, @"^export const PROTOCOL_VERSION = (\d+);\r?$", RegexOptions.Multiline);
         Assert.True(match.Success, "No PROTOCOL_VERSION in web/recorder/protocol.js");
         Assert.Equal(PairingCode.Version.ToString(), match.Groups[1].Value);
         Assert.EndsWith($"/recorder/v{PairingCode.Version}/", PairingCode.DefaultBaseUrl);
