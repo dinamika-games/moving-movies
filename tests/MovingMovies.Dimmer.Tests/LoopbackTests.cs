@@ -77,6 +77,51 @@ public class LoopbackTests
         Assert.Equal("welcome", Type(await phone.Next("welcome")));
     }
 
+    [Fact]
+    public async Task A_new_pairing_listens_on_the_same_port_and_the_old_link_stops_working()
+    {
+        Assert.SkipUnless(LibDataChannelAvailable(), "libdatachannel is not built (native/libdatachannel/build.sh)");
+        var dir = Path.Combine(Path.GetTempPath(), $"mm-pairing-{Guid.NewGuid():N}");
+        try
+        {
+            using var store = PairingStore.Open(Path.Combine(dir, "dimmer-pairing.json"));
+            using var controller = new DimmerController(store, new Settings(), "https://example.org/", Random.Shared.Next(40000, 49000));
+            async Task<string> UrlAsync()
+            {
+                for (var deadline = DateTime.UtcNow + Wait; DateTime.UtcNow < deadline; await Task.Delay(50, TestContext.Current.CancellationToken))
+                {
+                    if (controller.Status == DimmerStatus.WaitingForPhone && controller.Url is { } url) return url;
+                    Assert.NotEqual(DimmerStatus.NoNetwork, controller.Status);
+                }
+
+                throw new TimeoutException("the dimmer did not listen");
+            }
+
+            controller.Start();
+            var oldUrl = await UrlAsync();
+            var oldPairing = controller.Pairing!;
+            controller.NewPairing();
+            var newUrl = await UrlAsync();
+            Assert.NotEqual(oldUrl, newUrl);
+
+            // The phone with the old link no longer gets in.
+            using (var stale = new TestPhone(oldUrl.Split('#')[1]))
+            {
+                await Assert.ThrowsAsync<TimeoutException>(() => stale.Open.WaitAsync(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken));
+            }
+
+            using var phone = new TestPhone(newUrl.Split('#')[1]);
+            await phone.Open.WaitAsync(Wait, TestContext.Current.CancellationToken);
+            phone.Send(JsonSerializer.Serialize(new { type = "hello", token = controller.Pairing!.TokenText }));
+            Assert.Equal("welcome", Type(await phone.Next("welcome")));
+            Assert.False(oldPairing.Accepts(controller.Pairing.TokenText));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
     private static string? Type(string message) => JsonDocument.Parse(message).RootElement.GetProperty("type").GetString();
 
     /// <summary>The phone's side of the pairing, as the recorder does it.</summary>

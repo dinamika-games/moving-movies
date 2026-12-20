@@ -118,22 +118,27 @@ dev/package.sh 1.0.0              # release zips → dist/ (what the release wor
 ### Moving Movies Dimmer (in progress)
 
 The second setup: a phone in front of the sofa finds the poses in its browser and sends them
-to the movie computer, which dims the screen. For now the dimmer is a console app that
-prints the brightness instead of dimming. Build libdatachannel once (see
+to the movie computer, which dims the screen. For now the dimmer shows the pairing window
+and works out the brightness, but doesn't dim yet. Build libdatachannel once (see
 [CONTRIBUTING.md](CONTRIBUTING.md)), then:
 
 ```bash
 dotnet run --project src/MovingMovies.Dimmer                    # pair (or resume the last pairing) and wait for the phone
 dotnet run --project src/MovingMovies.Dimmer -- --new-pairing   # forget the pairing, make a new one
+dotnet run --project src/MovingMovies.Dimmer -- --headless      # no window: QR code, link and brightness in the terminal
 dotnet run --project src/MovingMovies.Dimmer -- --record session.jsonl --verbose
 ```
 
-It shows a QR code and the same link as text, to scan with the phone or to send to it
-(WhatsApp, e-mail, …). Both devices must be on the same network; the dimmer listens on UDP
-port 50000 (`--port`). The pairing is saved (`dimmer-pairing.json` next to the settings),
-so after a restart the phone connects again with the same link (as long as the computer
-keeps its address on the network; otherwise the dimmer shows a new link). Anybody with the link can
-connect, so send it only to yourself.
+The window shows a QR code to scan with the phone, and the same link with a *Copy* button,
+to send it to the phone (WhatsApp, e-mail, …). Both devices must be on the same network;
+the dimmer listens on UDP port 50000 (`--port`).
+
+The dimmer pairs only once. The pairing is saved in `dimmer-pairing.json` next to the
+settings, readable only by the user, and replaced atomically, so after a restart or a crash
+the phone connects again with the same link (as long as the computer keeps its address on
+the network; otherwise the dimmer shows a new link). *New pairing* makes a new code, and
+the old link stops working. Only one dimmer runs at a time per user; a second one says so
+and quits. Anybody with the link can connect, so send it only to yourself.
 
 ### Continuous integration and releases
 
@@ -239,13 +244,13 @@ underlined letter of each button is an optional keyboard shortcut:
 src/MovingMovies.Core        pose model (ONNX Runtime), tracker, seat layout, exercise detectors, brightness, settings
 src/MovingMovies.App         Avalonia app: camera (FlashCap), pose worker, feedback window, dimming overlay
 src/MovingMovies.Cli         developer tool: `pose IMAGE [model]`, `follow IMAGE [model]`, `blur-faces DIR`
-src/MovingMovies.Dimmer      Moving Movies Dimmer (in progress, a console app for now): pairs with the phone's
-                             recorder page by a QR code or link, takes its poses over WebRTC (libdatachannel)
+src/MovingMovies.Dimmer      Moving Movies Dimmer (in progress): pairing window (QR code, link), the phone's
+                             poses over WebRTC (libdatachannel) into the engine
 models/                      bundled RTMO and RTMPose-t pose models (Git LFS)
 third-party/libdatachannel   WebRTC library for the Dimmer (git submodule, pinned to a release)
 native/libdatachannel/       build.sh: builds it into artifacts/native/<rid>/ (see CONTRIBUTING.md)
 tests/MovingMovies.Core.Tests  unit tests (synthetic poses, a sample photo)
-tests/MovingMovies.Dimmer.Tests  pairing code, protocol, and a loopback phone over libdatachannel
+tests/MovingMovies.Dimmer.Tests  pairing code and store, protocol, and a loopback phone over libdatachannel
 dev/                         publish.sh / publish.ps1 (local builds), package.sh (release zips), macos/Info.plist,
                              diagrams/ (the SVGs in docs/), recording/ (the GIF of this README)
 docs/                        the GIF (Git LFS) and the diagrams of this README

@@ -77,48 +77,4 @@ public class PairingTests
         Assert.False(pairing.Accepts("not base64 !"));
         Assert.False(pairing.Accepts(pairing.TokenText[..10]));
     }
-
-    [Fact]
-    public void Store_resumes_the_saved_pairing()
-    {
-        var path = Path.Combine(Path.GetTempPath(), $"mm-pairing-{Guid.NewGuid():N}", "pairing.json");
-        var store = new PairingStore(path);
-        try
-        {
-            Assert.Null(store.Load());
-            var pairing = Pairing.Pairing.Create();
-            store.Save(pairing);
-            var loaded = store.Load();
-            Assert.NotNull(loaded);
-            Assert.Equal(pairing.Token, loaded.Token);
-            Assert.Equal(pairing.CertificatePem, loaded.CertificatePem);
-            Assert.Equal(pairing.KeyPem, loaded.KeyPem);
-            Assert.Equal(pairing.Fingerprint, loaded.Fingerprint);
-            Assert.Equal(PairingCode.Encode(pairing, Candidates), PairingCode.Encode(loaded, Candidates));
-            if (!OperatingSystem.IsWindows())
-                Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
-
-            store.Delete();
-            Assert.Null(store.Load());
-        }
-        finally
-        {
-            Directory.Delete(Path.GetDirectoryName(path)!, recursive: true);
-        }
-    }
-
-    [Fact]
-    public void Store_ignores_a_broken_file()
-    {
-        var path = Path.GetTempFileName();
-        try
-        {
-            File.WriteAllText(path, "{ not json");
-            Assert.Null(new PairingStore(path).Load());
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
 }

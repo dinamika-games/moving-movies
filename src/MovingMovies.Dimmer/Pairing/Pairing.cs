@@ -1,7 +1,6 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace MovingMovies.Dimmer.Pairing;
@@ -90,48 +89,4 @@ public sealed record Pairing(
 public readonly record struct Candidate(IPAddress Address, int Port)
 {
     public override string ToString() => $"{Address}:{Port}";
-}
-
-/// <summary>Saves the last pairing, so that the dimmer resumes it after a restart.</summary>
-public sealed class PairingStore(string path)
-{
-    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
-
-    public string Path { get; } = path;
-
-    public Pairing? Load()
-    {
-        if (!File.Exists(Path)) return null;
-        try
-        {
-            var pairing = JsonSerializer.Deserialize<Pairing>(File.ReadAllText(Path), Options);
-            // Throws if the certificate is broken.
-            _ = pairing?.Fingerprint;
-            return pairing is { Token.Length: Pairing.TokenLength } ? pairing : null;
-        }
-        catch (Exception e) when (e is JsonException or CryptographicException or ArgumentException)
-        {
-            return null;
-        }
-    }
-
-    public void Save(Pairing pairing)
-    {
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(Path))!);
-        var temp = Path + ".tmp";
-        // NOTE: The file holds the certificate's private key and the token: only the user may read it.
-        var options = new FileStreamOptions { Mode = FileMode.Create, Access = FileAccess.Write };
-        if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-        using (var stream = new FileStream(temp, options))
-        {
-            JsonSerializer.Serialize(stream, pairing, Options);
-        }
-
-        File.Move(temp, Path, overwrite: true);
-    }
-
-    public void Delete()
-    {
-        if (File.Exists(Path)) File.Delete(Path);
-    }
 }
