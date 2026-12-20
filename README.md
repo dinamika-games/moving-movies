@@ -18,6 +18,39 @@ they exercise again.
   player (browser streaming, VLC, Kodi, …). With several people the screen is split into equal
   vertical slices in seating order, and each slice dims on its own.
 
+## Two setups
+
+Moving Movies comes in two versions. Both count the same exercises and dim the movie the
+same way; they differ in which device watches the sofa.
+
+**A webcam on the computer (Moving Movies).** The computer that plays the movie also
+watches the viewers, with its built-in or a USB webcam. Its own screen shows the dark
+feedback, and the movie runs on the TV or beamer. Take this one if the computer can stand
+in front of the TV, facing the sofa.
+
+![Seen from the side: viewers on a sofa, a TV set on the right, and the laptop on a stool in front of the TV, its camera looking at the viewers and an HDMI cable to the TV](docs/setup_tv.svg)
+
+**A phone in front of the sofa (Moving Movies Dimmer).** A phone (or tablet) on a small
+stand watches the viewers, finds their poses in its browser, and shows them the feedback.
+The computer that plays the movie only dims it. You pair the two once, by scanning the QR
+code the computer shows, and they talk over the Wi-Fi from then on. The phone needs no app,
+only its browser. Take this one if the computer is somewhere else: next to the TV, behind
+the sofa, or plugged into a beamer.
+
+![Seen from the side: viewers on a sofa, a phone on a small tripod in front of them looking at them, a computer that shows a QR code to pair the phone and dims the movie on the TV over HDMI, and the Wi-Fi link between the phone and the computer](docs/setup_phone.svg)
+
+Download the zip for the computer's system from the
+[releases](https://github.com/dinamika-games/moving-movies/releases), unzip it and run it:
+
+| Setup | Zip | Start |
+|-------|-----|-------|
+| Webcam on the computer | `moving-movies-<version>-<platform>.zip` | `MovingMovies` (`MovingMovies.app` on macOS) |
+| Phone in front of the sofa | `moving-movies-dimmer-<version>-<platform>.zip` | `MovingMovies.Dimmer` (`MovingMovies Dimmer.app` on macOS) |
+
+`<platform>` is `win-x64` (Windows), `osx-arm64` (Macs with Apple silicon), `osx-x64` (Intel
+Macs) or `linux-x64`. The Dimmer is much smaller: it carries no pose models, because the
+phone finds the poses.
+
 ## Exercises
 
 All exercises are done seated. Any of them counts, and you can mix them.
@@ -115,30 +148,38 @@ dev/publish.sh osx-arm64          # just one platform
 dev/package.sh 1.0.0              # release zips → dist/ (what the release workflow runs)
 ```
 
-### Moving Movies Dimmer (in progress)
+### Running Moving Movies Dimmer
 
-The second setup: a phone in front of the sofa finds the poses in its browser and sends them
-to the movie computer, which dims the screen. For now the dimmer shows the pairing window
-and works out the brightness, but doesn't dim yet. Build libdatachannel once (see
-[CONTRIBUTING.md](CONTRIBUTING.md)), then:
+Build libdatachannel once (see [CONTRIBUTING.md](CONTRIBUTING.md)), then:
 
 ```bash
 dotnet run --project src/MovingMovies.Dimmer                    # pair (or resume the last pairing) and wait for the phone
 dotnet run --project src/MovingMovies.Dimmer -- --new-pairing   # forget the pairing, make a new one
-dotnet run --project src/MovingMovies.Dimmer -- --headless      # no window: QR code, link and brightness in the terminal
+dotnet run --project src/MovingMovies.Dimmer -- --headless      # no window, no dimming: QR code, link and brightness in the terminal
 dotnet run --project src/MovingMovies.Dimmer -- --record session.jsonl --verbose
 ```
 
 The window shows a QR code to scan with the phone, and the same link with a *Copy* button,
-to send it to the phone (WhatsApp, e-mail, …). Both devices must be on the same network;
-the dimmer listens on UDP port 50000 (`--port`).
+to send it to the phone instead (WhatsApp, e-mail, …). Below it, choose the **screen to
+dim**: the overlay then shows the seats on it for a few seconds. Without poses from the
+phone, nothing is dimmed: a phone that runs out of battery doesn't punish anybody.
 
 The dimmer pairs only once. The pairing is saved in `dimmer-pairing.json` next to the
-settings, readable only by the user, and replaced atomically, so after a restart or a crash
-the phone connects again with the same link (as long as the computer keeps its address on
-the network; otherwise the dimmer shows a new link). *New pairing* makes a new code, and
-the old link stops working. Only one dimmer runs at a time per user; a second one says so
-and quits. Anybody with the link can connect, so send it only to yourself.
+settings (the Dimmer's own settings are in `dimmer-settings.json`), readable only by the
+user, and replaced atomically. After a restart or a crash the phone connects again with the
+same link (as long as the computer keeps its address on the network; otherwise the dimmer
+shows a new link). The link isn't tied to a phone: if the phone dies, open the same link on
+another one. *New pairing* makes a new code, and the old link stops working on every phone.
+Only one phone is connected at a time, and only one dimmer runs at a time per user (a second
+one says so and quits). Anybody with the link can connect, so send it only to yourself.
+
+**On the phone**, scan the code (or open the link) in Chrome, Samsung Internet or another
+recent browser. The page asks for the camera; allow it, put the phone on its stand facing
+the sofa, and press *Start*. The first start downloads the pose models (about 40 MB) and
+keeps them for the next time. The phone shows the dark feedback (skeletons, and a ring
+with each person's energy), while the computer dims the movie. Keep the phone plugged in:
+finding poses all evening drains the battery. The page keeps the screen on while it runs.
+If the phone loses the connection, reload the page: it connects again with the same link.
 
 ### Continuous integration and releases
 
@@ -187,8 +228,6 @@ underlined letter of each button is an optional keyboard shortcut:
 
 ## Setup tips
 
-![Seen from the side: viewers on a sofa, a TV set on the right, and the laptop on a stool in front of the TV, its camera looking at the viewers and an HDMI cable to the TV](docs/setup_tv.svg)
-
 * With a **TV set**, put the laptop on a stool or low table in front of the TV, below its
   picture, with the screen and camera turned towards the sofa, and connect it to the TV with
   HDMI. The laptop screen then shows the dark feedback, the TV the movie.
@@ -212,6 +251,24 @@ underlined letter of each button is an optional keyboard shortcut:
   0–255; 0 = off).
 * The capture resolution is chosen for a wide field of view and the frame rate, not for detail:
   frames are decoded at reduced size (~480 px wide), close to the model's input.
+
+### With a phone (Moving Movies Dimmer)
+
+* **The same Wi-Fi.** The phone and the computer must be on the same network: no server on
+  the internet passes the poses on, they go straight from the phone to the computer.
+* **Guest networks** often keep their devices apart ("client isolation"), so the phone
+  can't reach the computer: the phone page then says it can't reach the movie computer. Use
+  the home network, or the phone's hotspot for both. A VPN on either device can do the same.
+* **The firewall question on the first start.** Windows asks whether to allow Moving
+  Movies Dimmer on networks (allow it for private networks), and macOS, if its firewall is
+  on, whether to accept incoming connections (accept them). If you said no by mistake,
+  allow the app in the firewall settings. The dimmer listens on UDP port 50000 (`--port`).
+* **Place the phone** about 2–3 m from the sofa, at about chest height of the seated
+  viewers, upright or sideways: the tips for the camera above apply to the phone too.
+  Turning the phone starts over with the people, which takes a few seconds.
+* **Slower than a webcam.** A mid-range phone finds the poses about 4–5 times a second
+  (a webcam on a laptop about 30). That is enough for the exercises, but they count a
+  moment later.
 
 ### Platform notes
 

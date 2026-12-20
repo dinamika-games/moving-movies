@@ -4,7 +4,8 @@ Usage: python3 dev/diagrams/make_diagrams.py
 
 Writes docs/how_it_works.svg (the sofa, the camera, the movie screen in slices),
 docs/setup_tv.svg (seen from the side: the sofa, a TV set and the laptop in front of it,
-looking at the viewers) and docs/exercises.svg (every exercise: the resting pose faint, the
+looking at the viewers), docs/setup_phone.svg (the same with a phone on a stand in front of
+the sofa, paired with the movie computer by a QR code and linked over Wi-Fi) and docs/exercises.svg (every exercise: the resting pose faint, the
 active pose dark, the moving parts red). The figures are built from joint angles, so they all share one body.
 """
 
@@ -334,31 +335,43 @@ def side_left(x, y, color, **kwargs) -> str:
     return f'<g transform="translate({2 * x},0) scale(-1,1)">{side(x, y, color, **kwargs)}</g>'
 
 
-def setup_tv() -> str:
-    body = [text(480, 34, "With a TV set: the laptop stands in front of it and looks at the viewers", 17, weight="bold")]
-    floor = 470
-    body.append(f'<rect x="0" y="{floor}" width="960" height="70" fill="#e9e3d6"/>')
-    body.append(line((20, floor), (940, floor), INK, 3))
-
-    # The sofa on the left, with two people facing right; one flaps the wings.
-    sx = 150
-    body.append(f'<rect x="{sx - 110}" y="{floor - 120}" width="250" height="50" rx="12" fill="{SOFA}"/>')
-    body.append(f'<rect x="{sx - 125}" y="{floor - 250}" width="40" height="180" rx="14" fill="{SOFA_DARK}"/>')
-    body.append(f'<rect x="{sx - 100}" y="{floor - 70}" width="14" height="70" fill="{SOFA_DARK}"/>')
-    body.append(f'<rect x="{sx + 115}" y="{floor - 70}" width="14" height="70" fill="{SOFA_DARK}"/>')
+def sofa_with_viewers(sx, floor) -> list[str]:
+    """The sofa seen from the side, with two people facing right; one flaps the wings, the other lifts a knee."""
+    body = [
+        f'<rect x="{sx - 110}" y="{floor - 120}" width="250" height="50" rx="12" fill="{SOFA}"/>',
+        f'<rect x="{sx - 125}" y="{floor - 250}" width="40" height="180" rx="14" fill="{SOFA_DARK}"/>',
+        f'<rect x="{sx - 100}" y="{floor - 70}" width="14" height="70" fill="{SOFA_DARK}"/>',
+        f'<rect x="{sx + 115}" y="{floor - 70}" width="14" height="70" fill="{SOFA_DARK}"/>',
+    ]
     hip_y = floor - 125
     body.append(side(sx - 40, hip_y, GHOST, width=3))
     body.append(side(sx - 40, hip_y, INK, arm=(110, 120), moving=("upper", "lower")))
     body.append(arrow((sx - 20, hip_y - 20), (sx + 5, hip_y - 75), bend=-0.3))
     body.append(side(sx + 40, hip_y, INK, thigh=30, shin=-5, moving=("thigh", "shin")))
     body.append(text(sx + 5, floor + 35, "the viewers on the sofa", 15))
+    return body
 
-    # The TV set on its stand on the right.
+
+def tv_set(tx, floor) -> list[str]:
+    """The TV set on its stand, seen from the side, its picture facing left."""
+    return [
+        f'<rect x="{tx - 50}" y="{floor - 90}" width="140" height="90" rx="4" fill="{SOFA_DARK}"/>',
+        f'<rect x="{tx + 5}" y="{floor - 290}" width="22" height="200" rx="4" fill="#20232b"/>',
+        f'<rect x="{tx - 2}" y="{floor - 102}" width="36" height="12" fill="{INK}"/>',
+        text(tx + 20, floor + 35, "TV (movie screen)", 15),
+    ]
+
+
+def setup_tv() -> str:
+    body = [text(480, 34, "With a TV set: the laptop stands in front of it and looks at the viewers", 17, weight="bold")]
+    floor = 470
+    body.append(f'<rect x="0" y="{floor}" width="960" height="70" fill="#e9e3d6"/>')
+    body.append(line((20, floor), (940, floor), INK, 3))
+
+    sx = 150
+    body += sofa_with_viewers(sx, floor)
     tx = 800
-    body.append(f'<rect x="{tx - 50}" y="{floor - 90}" width="140" height="90" rx="4" fill="{SOFA_DARK}"/>')
-    body.append(f'<rect x="{tx + 5}" y="{floor - 290}" width="22" height="200" rx="4" fill="#20232b"/>')
-    body.append(f'<rect x="{tx - 2}" y="{floor - 102}" width="36" height="12" fill="{INK}"/>')
-    body.append(text(tx + 20, floor + 35, "TV (movie screen)", 15))
+    body += tv_set(tx, floor)
 
     # The laptop on a stool in front of the TV, its screen and camera towards the sofa.
     lx = 600
@@ -401,10 +414,127 @@ def setup_tv() -> str:
     )
 
 
+def qr_glyph(x, y, size) -> list[str]:
+    """A QR code look-alike: the three finder squares and a fixed scatter of modules."""
+    n = 21
+    m = size / n
+    out = [f'<rect x="{x - m:.1f}" y="{y - m:.1f}" width="{size + 2 * m:.1f}" height="{size + 2 * m:.1f}" fill="white"/>']
+    for fx, fy in ((0, 0), (n - 7, 0), (0, n - 7)):
+        out.append(f'<rect x="{x + fx * m:.1f}" y="{y + fy * m:.1f}" width="{7 * m:.1f}" height="{7 * m:.1f}" fill="{INK}"/>')
+        out.append(f'<rect x="{x + (fx + 1) * m:.1f}" y="{y + (fy + 1) * m:.1f}" width="{5 * m:.1f}" height="{5 * m:.1f}" fill="white"/>')
+        out.append(f'<rect x="{x + (fx + 2) * m:.1f}" y="{y + (fy + 2) * m:.1f}" width="{3 * m:.1f}" height="{3 * m:.1f}" fill="{INK}"/>')
+    seed = 12345
+    for j in range(n):
+        for i in range(n):
+            if (i < 8 and j < 8) or (i >= n - 8 and j < 8) or (i < 8 and j >= n - 8):
+                continue
+            seed = (seed * 1103515245 + 12345) % 2**31
+            if seed % 5 < 2:
+                out.append(f'<rect x="{x + i * m:.1f}" y="{y + j * m:.1f}" width="{m:.1f}" height="{m:.1f}" fill="{INK}"/>')
+    return out
+
+
+def wifi(c, color="#2a8fa3") -> str:
+    """The Wi-Fi sign: a dot and three arcs above it."""
+    out = [f'<circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="3.5" fill="{color}"/>']
+    for r in (9, 17, 25):
+        a = math.radians(45)
+        p0 = (c[0] - r * math.sin(a), c[1] - r * math.cos(a))
+        p1 = (c[0] + r * math.sin(a), c[1] - r * math.cos(a))
+        out.append(
+            f'<path d="M{pt(*p0)} A{r},{r} 0 0 1 {pt(*p1)}" fill="none" stroke="{color}" stroke-width="3.5" stroke-linecap="round"/>'
+        )
+    return "".join(out)
+
+
+def setup_phone() -> str:
+    body = [text(480, 34, "With a phone: it stands in front of the sofa, the computer dims the movie", 17, weight="bold")]
+    floor = 470
+    body.append(f'<rect x="0" y="{floor}" width="960" height="70" fill="#e9e3d6"/>')
+    body.append(line((20, floor), (940, floor), INK, 3))
+
+    sx = 150
+    body += sofa_with_viewers(sx, floor)
+    tx = 840
+    body += tv_set(tx, floor)
+
+    # The phone upright on a small tripod, its screen and front camera towards the sofa.
+    px = 410
+    top = floor - 230
+    body.append(line((px, floor - 140), (px - 26, floor), INK, 3))
+    body.append(line((px, floor - 140), (px + 26, floor), INK, 3))
+    body.append(line((px, floor - 140), (px, floor), INK, 3))
+    body.append(f'<rect x="{px - 6}" y="{top}" width="12" height="92" rx="4" fill="#20232b"/>')
+    body.append(f'<rect x="{px - 6}" y="{top + 4}" width="4" height="84" fill="#5d6a86"/>')
+    cam = (px - 7, top + 10)
+    body.append(f'<circle cx="{cam[0]:.1f}" cy="{cam[1]:.1f}" r="4" fill="#5fd3e6"/>')
+    body.append(
+        f'<polygon points="{pt(*cam)} {pt(sx - 60, floor - 290)} {pt(sx - 60, floor - 40)}" fill="#5fd3e6" '
+        'fill-opacity="0.13" stroke="#2a8fa3" stroke-opacity="0.5" stroke-dasharray="7 5"/>'
+    )
+    body.append(text(px, floor + 35, "phone: camera + feedback", 15))
+    body.append(text(px - 135, floor - 262, "it finds the poses in its browser", 14, "#2a8fa3"))
+
+    # The movie computer on a low table next to the TV, connected to it by HDMI.
+    lx = 640
+    body.append(f'<rect x="{lx - 45}" y="{floor - 80}" width="90" height="12" rx="3" fill="{SOFA_DARK}"/>')
+    body.append(line((lx - 35, floor - 68), (lx - 42, floor), SOFA_DARK, 8))
+    body.append(line((lx + 35, floor - 68), (lx + 42, floor), SOFA_DARK, 8))
+    body.append(f'<rect x="{lx - 30}" y="{floor - 88}" width="62" height="8" rx="2" fill="{INK}"/>')
+    lid_top = (lx - 40, floor - 144)
+    body.append(line((lx - 28, floor - 86), lid_top, INK, 7))
+    body.append(text(lx, floor + 35, "computer: dims the movie", 15))
+    body.append(
+        f'<path d="M{lx + 34},{floor - 84} C{lx + 90},{floor - 84} {tx - 40},{floor - 40} {tx - 50},{floor - 40}" '
+        f'fill="none" stroke="{INK}" stroke-width="2.5" stroke-dasharray="2 4"/>'
+    )
+    body.append(text(lx + 118, floor - 100, "HDMI", 13, "#6b6f7a"))
+
+    # Pairing: the computer shows a QR code, the phone scans it once.
+    qx, qy, qs = lx - 40, floor - 300, 84
+    body.append(
+        f'<rect x="{qx - 14}" y="{qy - 30}" width="{qs + 28}" height="{qs + 44}" rx="8" fill="white" '
+        f'stroke="{INK}" stroke-width="2"/>'
+    )
+    body.append(text(qx + qs / 2, qy - 12, "pairing", 13))
+    body += qr_glyph(qx, qy, qs)
+    body.append(line((qx + qs / 2, qy + qs + 14), (lid_top[0] + 2, lid_top[1] - 4), "#9aa0ad", 2))
+    body.append(arrow((qx - 18, qy + qs / 2), (px + 14, top - 6), bend=0.25))
+    body.append(text(qx - 26, qy - 6, "1. scan the code once", 14, MOVE, anchor="end"))
+
+    # The Wi-Fi link: poses from the phone, energy back for the rings.
+    a, b = (px + 12, top + 50), (lx - 46, floor - 120)
+    body.append(
+        f'<path d="M{pt(*a)} Q{pt((a[0] + b[0]) / 2, a[1] + 10)} {pt(*b)}" fill="none" stroke="#2a8fa3" '
+        'stroke-width="3" stroke-dasharray="9 6"/>'
+    )
+    mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 4)
+    body.append(wifi((mid[0], mid[1] - 14)))
+    body.append(text(mid[0], mid[1] + 26, "2. Wi-Fi: poses →", 14, "#2a8fa3"))
+    body.append(text(mid[0], mid[1] + 44, "← energy for the rings", 14, "#2a8fa3"))
+    body.append(
+        text(
+            480,
+            575,
+            "Both on the same Wi-Fi. The phone stands about 2–3 m from the sofa, so that everyone is in view.",
+            15,
+        )
+    )
+    return svg(
+        960,
+        595,
+        "Seen from the side: viewers on a sofa, a phone on a small tripod in front of them looking at "
+        "them, a computer that shows a QR code to pair the phone and dims the movie on the TV over "
+        "HDMI, and the Wi-Fi link between the phone and the computer",
+        body,
+    )
+
+
 def main() -> None:
     DOCS.mkdir(exist_ok=True)
     (DOCS / "how_it_works.svg").write_text(how_it_works(), encoding="utf-8")
     (DOCS / "setup_tv.svg").write_text(setup_tv(), encoding="utf-8")
+    (DOCS / "setup_phone.svg").write_text(setup_phone(), encoding="utf-8")
     (DOCS / "exercises.svg").write_text(exercises(), encoding="utf-8")
     print(f"Wrote the diagrams to {DOCS}")
 
