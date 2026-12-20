@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Moving Movies: recorder</title>
+  <style>
+    :root { color-scheme: dark; }
+    html, body { margin: 0; height: 100%; background: #000; color: #bba98f; overflow: hidden; }
+    body { font: 15px/1.45 system-ui, sans-serif; }
+    #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    #video { display: none; }
+    #panel {
+      position: fixed; left: 0; right: 0; top: 0; padding: 1rem 1.25rem 1.25rem;
+      background: rgba(0, 0, 0, 0.82); max-height: 100%; overflow-y: auto; box-sizing: border-box;
+    }
+    #panel.hidden { display: none; }
+    h1 { font-size: 1rem; font-weight: 600; margin: 0 0 0.5rem; color: #8a7a64; }
+    #status { font-size: 1.05rem; margin-bottom: 0.75rem; }
+    #status.ok { color: #8fbf7f; }
+    #status.error { color: #e08a80; }
+    button {
+      font: inherit; padding: 0.6rem 1.2rem; margin: 0 0.5rem 0.5rem 0; border-radius: 0.5rem;
+      border: 1px solid #5a4a36; background: #21180f; color: #e8d5b8;
+    }
+    button:disabled { opacity: 0.5; }
+    #stats { font-size: 0.8rem; color: #7a6a54; margin-top: 0.5rem; }
+    #help { color: #c8b8a0; }
+    #help li { margin-bottom: 0.3rem; }
+    details { margin-top: 0.75rem; color: #6a5a44; }
+    #log { font: 11px/1.4 ui-monospace, monospace; white-space: pre-wrap; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <video id="video" playsinline muted></video>
+  <div id="panel">
+    <h1>Moving Movies: recorder</h1>
+    <div id="status">Starting…</div>
+    <button id="start">Start</button>
+    <button id="flip" hidden>Switch camera</button>
+    <div id="help" hidden>
+      <p>Can't reach the movie computer. Check that:</p>
+      <ul>
+        <li>the phone and the computer are on the same Wi-Fi network (guest networks often keep devices apart);</li>
+        <li>Moving Movies Dimmer is running on the computer;</li>
+        <li>the computer didn't make a new pairing since; if it did, scan its new QR code;</li>
+        <li>on Windows, the network is set to "Private", or Moving Movies Dimmer is allowed through the firewall.</li>
+      </ul>
+    </div>
+    <div id="stats"></div>
+    <details>
+      <summary>Log</summary>
+      <div id="log"></div>
+    </details>
+    <p style="font-size: 0.8rem; color: #6a5a44">Tap the picture to show or hide this panel.</p>
+  </div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

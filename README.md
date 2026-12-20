@@ -18,6 +18,39 @@ they exercise again.
   player (browser streaming, VLC, Kodi, …). With several people the screen is split into equal
   vertical slices in seating order, and each slice dims on its own.
 
+## Two setups
+
+Moving Movies comes in two versions. Both count the same exercises and dim the movie the
+same way; they differ in which device watches the sofa.
+
+**A webcam on the computer (Moving Movies).** The computer that plays the movie also
+watches the viewers, with its built-in or a USB webcam. Its own screen shows the dark
+feedback, and the movie runs on the TV or beamer. Take this one if the computer can stand
+in front of the TV, facing the sofa.
+
+![Seen from the side: viewers on a sofa, a TV set on the right, and the laptop on a stool in front of the TV, its camera looking at the viewers and an HDMI cable to the TV](docs/setup_tv.svg)
+
+**A phone in front of the sofa (Moving Movies Dimmer).** A phone (or tablet) on a small
+stand watches the viewers, finds their poses in its browser, and shows them the feedback.
+The computer that plays the movie only dims it. You pair the two once, by scanning the QR
+code the computer shows, and they talk over the Wi-Fi from then on. The phone needs no app,
+only its browser. Take this one if the computer is somewhere else: next to the TV, behind
+the sofa, or plugged into a beamer.
+
+![Seen from the side: viewers on a sofa, a phone on a small tripod in front of them looking at them, a computer that shows a QR code to pair the phone and dims the movie on the TV over HDMI, and the Wi-Fi link between the phone and the computer](docs/setup_phone.svg)
+
+Download the zip for the computer's system from the
+[releases](https://github.com/dinamika-games/moving-movies/releases), unzip it and run it:
+
+| Setup | Zip | Start |
+|-------|-----|-------|
+| Webcam on the computer | `moving-movies-<version>-<platform>.zip` | `MovingMovies` (`MovingMovies.app` on macOS) |
+| Phone in front of the sofa | `moving-movies-dimmer-<version>-<platform>.zip` | `MovingMovies.Dimmer` (`MovingMovies Dimmer.app` on macOS) |
+
+`<platform>` is `windows-x86_64`, `macos-arm64` (Macs with Apple silicon), `macos-x86_64`
+(Intel Macs) or `linux-x86_64`. The Dimmer is much smaller: it carries no pose models, because the
+phone finds the poses.
+
 ## Exercises
 
 All exercises are done seated. Any of them counts, and you can mix them.
@@ -77,7 +110,9 @@ the 1€ filter parameters (`SmoothingMinCutoff`, `SmoothingBeta`) are in the se
 
 ## Running
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) to build it.
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) to build it. How to set up
+a development machine (Git LFS, submodules, libdatachannel) is in
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```bash
 dotnet run --project src/MovingMovies.App                       # the app
@@ -110,22 +145,72 @@ To build stand-alone versions (no .NET needed on the target machine):
 ```bash
 dev/publish.sh                    # or: dev/publish.ps1  → publish/<rid>/
 dev/publish.sh osx-arm64          # just one platform
-dev/package.sh 1.0.0              # release zips → dist/ (what the release workflow runs)
+dev/package.sh 1.0.0 linux-x64    # release zips of both apps → dist/ (what the release workflow runs;
+                                  # needs libdatachannel built for each platform, see CONTRIBUTING.md)
 ```
+
+### Running Moving Movies Dimmer
+
+Build libdatachannel once (see [CONTRIBUTING.md](CONTRIBUTING.md)), then:
+
+```bash
+dotnet run --project src/MovingMovies.Dimmer                    # pair (or resume the last pairing) and wait for the phone
+dotnet run --project src/MovingMovies.Dimmer -- --new-pairing   # forget the pairing, make a new one
+dotnet run --project src/MovingMovies.Dimmer -- --headless      # no window, no dimming: QR code, link and brightness in the terminal
+dotnet run --project src/MovingMovies.Dimmer -- --record session.jsonl --verbose
+```
+
+The window shows a QR code to scan with the phone, and the same link with a *Copy* button,
+to send it to the phone instead (WhatsApp, e-mail, …). Below it, choose the **screen to
+dim**: the overlay then shows the seats on it for a few seconds. Without poses from the
+phone, nothing is dimmed: a phone that runs out of battery doesn't punish anybody.
+
+The dimmer pairs only once. The pairing is saved in `dimmer-pairing.json` next to the
+settings (the Dimmer's own settings are in `dimmer-settings.json`), readable only by the
+user, and replaced atomically. After a restart or a crash the phone connects again with the
+same link (as long as the computer keeps its address on the network; otherwise the dimmer
+shows a new link). The link isn't tied to a phone: if the phone dies, open the same link on
+another one. *New pairing* makes a new code, and the old link stops working on every phone.
+Only one phone is connected at a time, and only one dimmer runs at a time per user (a second
+one says so and quits). Anybody with the link can connect, so send it only to yourself.
+
+**On the phone**, scan the code (or open the link) in Chrome, Samsung Internet or another
+recent browser. The page asks for the camera; allow it, put the phone on its stand facing
+the sofa, and press *Start*. The first start downloads the pose models (about 40 MB) and
+keeps them for the next time. The phone shows the dark feedback (skeletons, and a ring
+with each person's energy), while the computer dims the movie. Keep the phone plugged in:
+finding poses all evening drains the battery. The page keeps the screen on while it runs.
+The phone keeps the link: if the connection drops (the Wi-Fi, a restarted dimmer), it
+connects again by itself, and opening the page again later (or reloading it) connects to
+the same computer. After a *New pairing*, scan the new QR code.
+
+The phone's page (the *recorder*) is served from GitHub Pages at
+`https://dinamika-games.github.io/moving-movies/recorder/v1/`; see
+[web/recorder/README.md](web/recorder/README.md) for running it locally.
 
 ### Continuous integration and releases
 
 * `.github/workflows/ci.yaml` runs on every pull request and every push to `main`: the
   formatting check (`dotnet format whitespace --verify-no-changes`), then build and tests on
   Linux, Windows, macOS on Apple Silicon and on Intel, and a dry run of the packaging.
+* `.github/workflows/native.yaml` builds libdatachannel (with Mbed TLS) for the Dimmer on
+  each of these platforms, for both other workflows; the result is cached until a
+  submodule or `native/libdatachannel/build.sh` changes. With it, the Dimmer's loopback
+  tests run on every platform (and fail rather than skip if it is missing).
 * `.github/workflows/publish.yaml` runs when a GitHub release is published (tag `v1.2.3`):
-  it tests, packages single-file, self-contained builds for Linux, Windows and macOS (Apple
-  Silicon and Intel) with the models, the license and the third-party notices
-  (`moving-movies-1.2.3-<platform>.zip`), and attaches them to the release. The macOS zips
-  hold `MovingMovies.app` (with the camera permission text); the organization's shared
-  workflow signs and notarizes them and replaces the unsigned zips. Started by hand without
+  it tests, packages single-file, self-contained builds of both apps for Linux, Windows and
+  macOS (Apple Silicon and Intel) with the license and the third-party notices, and
+  attaches them to the release: `moving-movies-1.2.3-<platform>.zip` with the models, and
+  `moving-movies-dimmer-1.2.3-<platform>.zip` with libdatachannel. The macOS zips hold
+  `MovingMovies.app` (with the camera permission text) and `MovingMovies Dimmer.app` (with
+  the local network permission text); the organization's shared workflow signs and
+  notarizes them and replaces the unsigned zips. Started by hand without
   a tag, it only uploads the packages as workflow artifacts.
-* Both restore the Git LFS models from a cache to spare the LFS bandwidth quota.
+* `.github/workflows/pages.yaml` deploys the phone's page (`web/recorder/`) to GitHub Pages
+  on every push to `main` that touches it: every version at `recorder/vN/`, the older ones
+  built from the tags `recorder-vN` (see [web/recorder/README.md](web/recorder/README.md)).
+  CI runs its tests (`npm test`) next to the .NET ones.
+* All of them restore the Git LFS models from a cache to spare the LFS bandwidth quota.
 
 If you start a framework-dependent build directly (not through `dotnet run`) and .NET 10 is
 installed in your home directory, set `DOTNET_ROOT=$HOME/.dotnet`.
@@ -160,8 +245,6 @@ underlined letter of each button is an optional keyboard shortcut:
 
 ## Setup tips
 
-![Seen from the side: viewers on a sofa, a TV set on the right, and the laptop on a stool in front of the TV, its camera looking at the viewers and an HDMI cable to the TV](docs/setup_tv.svg)
-
 * With a **TV set**, put the laptop on a stool or low table in front of the TV, below its
   picture, with the screen and camera turned towards the sofa, and connect it to the TV with
   HDMI. The laptop screen then shows the dark feedback, the TV the movie.
@@ -185,6 +268,24 @@ underlined letter of each button is an optional keyboard shortcut:
   0–255; 0 = off).
 * The capture resolution is chosen for a wide field of view and the frame rate, not for detail:
   frames are decoded at reduced size (~480 px wide), close to the model's input.
+
+### With a phone (Moving Movies Dimmer)
+
+* **The same Wi-Fi.** The phone and the computer must be on the same network: no server on
+  the internet passes the poses on, they go straight from the phone to the computer.
+* **Guest networks** often keep their devices apart ("client isolation"), so the phone
+  can't reach the computer: the phone page then says it can't reach the movie computer. Use
+  the home network, or the phone's hotspot for both. A VPN on either device can do the same.
+* **The firewall question on the first start.** Windows asks whether to allow Moving
+  Movies Dimmer on networks (allow it for private networks), and macOS, if its firewall is
+  on, whether to accept incoming connections (accept them). If you said no by mistake,
+  allow the app in the firewall settings. The dimmer listens on UDP port 50000 (`--port`).
+* **Place the phone** about 2–3 m from the sofa, at about chest height of the seated
+  viewers, upright or sideways: the tips for the camera above apply to the phone too.
+  Turning the phone starts over with the people, which takes a few seconds.
+* **Slower than a webcam.** A mid-range phone finds the poses about 4–5 times a second
+  (a webcam on a laptop about 30). That is enough for the exercises, but they count a
+  moment later.
 
 ### Platform notes
 
@@ -213,20 +314,42 @@ underlined letter of each button is an optional keyboard shortcut:
 
 ## Project layout
 
+Two apps share one engine. Moving Movies (the webcam on the computer) needs the camera and
+the pose models; Moving Movies Dimmer (a phone as the camera) needs neither, so its users
+don't download the models or ONNX Runtime.
+
 ```
-src/MovingMovies.Core        pose model (ONNX Runtime), tracker, seat layout, exercise detectors, brightness, settings
-src/MovingMovies.App         Avalonia app: camera (FlashCap), pose worker, feedback window, dimming overlay
-src/MovingMovies.Cli         developer tool: `pose IMAGE [model]`, `follow IMAGE [model]`, `blur-faces DIR`
+src/MovingMovies.Core        exercises, tracking, seat layout, brightness, settings, pose types, smoothing
+                             (no native libraries)
+src/MovingMovies.Vision      the camera (FlashCap, V4L2) and the pose models (RTMO, RTMPose-t on ONNX Runtime)
+src/MovingMovies.Ui          shared Avalonia parts: dimming overlay and its per-OS code, feedback view,
+                             settings dialog
+src/MovingMovies.App         Moving Movies, the webcam app (Core + Vision + Ui): pose worker, feedback window
+src/MovingMovies.Dimmer      Moving Movies Dimmer (in progress; Core + Ui): pairing window (QR code, link),
+                             the phone's poses over WebRTC (libdatachannel) into the engine
+src/MovingMovies.Cli         developer tool (Core + Vision): `pose IMAGE [model]`, `follow IMAGE [model]`,
+                             `blur-faces DIR`
+web/recorder/                the phone's page for the Dimmer (plain JavaScript, ONNX Runtime Web): the camera,
+                             the poses, WebRTC to the dimmer, the feedback; `npm test`
 models/                      bundled RTMO and RTMPose-t pose models (Git LFS)
-tests/MovingMovies.Core.Tests  unit tests (synthetic poses, a sample photo)
-dev/                         publish.sh / publish.ps1 (local builds), package.sh (release zips), macos/Info.plist,
-                             diagrams/ (the SVGs in docs/), recording/ (the GIF of this README)
+third-party/libdatachannel   WebRTC library for the Dimmer (git submodule, pinned to a release)
+third-party/mbedtls          its DTLS (git submodule, 3.6 LTS), linked in statically
+native/libdatachannel/       build.sh: builds it into artifacts/native/<rid>/ (see CONTRIBUTING.md)
+tests/MovingMovies.Core.Tests    exercises, tracking, brightness, settings (synthetic poses)
+tests/MovingMovies.Vision.Tests  the bundled models on a sample photo, following, the camera
+tests/MovingMovies.Dimmer.Tests  pairing code and store, protocol, and a loopback phone over libdatachannel
+dev/                         publish.sh / publish.ps1 (local builds), package.sh (release zips), macos/ (Info.plists),
+                             build-pages.sh (the Pages site), diagrams/ (the SVGs in docs/),
+                             recording/ (the GIF of this README)
 docs/                        the GIF (Git LFS) and the diagrams of this README
-.github/workflows/           ci.yaml (checks on every push), publish.yaml (release packages, notarization)
+.github/workflows/           ci.yaml (checks on every push), publish.yaml (release packages, notarization),
+                             native.yaml (libdatachannel on each platform),
+                             pages.yaml (the recorder on GitHub Pages)
 ```
 
 ```bash
 dotnet test
+(cd web/recorder && npm test)
 dotnet run --project src/MovingMovies.Cli -- pose photo.jpg      # prints keypoints, writes photo.jpg.pose.png
 python3 dev/diagrams/make_diagrams.py                             # redraws docs/*.svg
 ```

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Moving Movies Dimmer</string>
+  <key>CFBundleDisplayName</key><string>Moving Movies Dimmer</string>
+  <key>CFBundleIdentifier</key><string>com.dinamika-games.moving-movies-dimmer</string>
+  <key>CFBundleExecutable</key><string>MovingMovies.Dimmer</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleVersion</key><string>@VERSION@</string>
+  <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>LSMinimumSystemVersion</key><string>12.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Moving Movies Dimmer receives the poses from the phone in front of the sofa over the local network.</string>
+</dict>
+</plist>

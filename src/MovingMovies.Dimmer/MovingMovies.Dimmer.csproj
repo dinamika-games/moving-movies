@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Build for this machine only, so only its native library is copied.
+         Publish for other platforms with: dotnet publish -r <rid> -->
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+    <SelfContained Condition="'$(SelfContained)' == ''">false</SelfContained>
+    <!-- WinExe: no console window on Windows; to see the log there, redirect it (MovingMovies.Dimmer.exe > log.txt). -->
+    <OutputType>WinExe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="QRCoder" Version="1.7.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MovingMovies.Core\MovingMovies.Core.csproj" />
+    <ProjectReference Include="..\MovingMovies.Ui\MovingMovies.Ui.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MovingMovies.Dimmer.Tests" />
+  </ItemGroup>
+
+  <!-- libdatachannel, built by native/libdatachannel/build.sh (see CONTRIBUTING.md). -->
+  <PropertyGroup>
+    <NativeDir>$(MSBuildThisFileDirectory)..\..\artifacts\native\$(RuntimeIdentifier)\</NativeDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(NativeDir)*" Link="%(Filename)%(Extension)" Visible="false"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- The release needs no debug symbols or import libraries (as in MovingMovies.App). -->
+  <Target Name="RemoveNativeBuildArtifacts" AfterTargets="Publish">
+    <ItemGroup>
+      <_NativeArtifact Include="$(PublishDir)*.pdb;$(PublishDir)*.lib" />
+    </ItemGroup>
+    <Delete Files="@(_NativeArtifact)" />
+  </Target>
+  <Target Name="WarnAboutMissingLibDataChannel" BeforeTargets="Build" Condition="!Exists('$(NativeDir)')">
+    <!-- NOTE: A message, not a warning: CI builds with -warnaserror, and the solution builds without it. -->
+    <Message Importance="high" Text="libdatachannel is not built for $(RuntimeIdentifier); the dimmer can't pair until you run native/libdatachannel/build.sh $(RuntimeIdentifier) (see CONTRIBUTING.md)." />
+  </Target>
+</Project>

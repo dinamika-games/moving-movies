@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Recorder: pose test</title>
+</head>
+<body>
+  <!--
+    Developer page: runs the browser pose pipeline on an image and prints the poses, to compare
+    with the C# CLI (dotnet run -project src/MovingMovies.Cli pose IMAGE rtmo-t).
+    Usage: dev/pose-test.html?image=URL&ep=auto|webgpu|wasm
+  -->
+  <pre id="out">running…</pre>
+  <script type="module">
+    import { pickBackend } from '../pose/ort.js';
+    import { Rtmo } from '../pose/rtmo.js';
+    import { RtmPose } from '../pose/rtmpose.js';
+
+    const params = new URLSearchParams(location.search);
+    const out = document.getElementById('out');
+    const names = ['Nose', 'LeftEye', 'RightEye', 'LeftEar', 'RightEar', 'LeftShoulder', 'RightShoulder',
+      'LeftElbow', 'RightElbow', 'LeftWrist', 'RightWrist', 'LeftHip', 'RightHip', 'LeftKnee', 'RightKnee',
+      'LeftAnkle', 'RightAnkle'];
+    const print = (pose) => [
+      `person score=${pose.score.toFixed(2)} box=(${pose.box.x0.toFixed(0)},${pose.box.y0.toFixed(0)})-(${pose.box.x1.toFixed(0)},${pose.box.y1.toFixed(0)})`,
+      ...pose.kp.map((k, i) => `   ${names[i].padEnd(14)} ${k.x.toFixed(1).padStart(7)} ${k.y.toFixed(1).padStart(7)}  ${k.s.toFixed(2)}`),
+    ].join('\n');
+
+    try {
+      const image = new Image();
+      image.src = params.get('image');
+      await image.decode();
+      const canvas = new OffscreenCanvas(image.width, image.height);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      const frame = ctx.getImageData(0, 0, image.width, image.height);
+
+      const ep = await pickBackend(params.get('ep') ?? 'auto');
+      const rtmo = await Rtmo.create(new URL('../models/rtmo-t.onnx', location.href).href, ep);
+      const tracker = await RtmPose.create(new URL('../models/rtmpose-t.onnx', location.href).href, ep);
+      await rtmo.estimate(frame); // warm-up
+      let started = performance.now();
+      const poses = await rtmo.estimate(frame);
+      const rtmoMs = performance.now() - started;
+
+      const lines = [`rtmo (${rtmo.backend}): ${rtmoMs.toFixed(1)} ms`, ...poses.map(print)];
+      for (const pose of poses) {
+        const box = tracker.seedBox(pose);
+        if (!box) continue;
+        await tracker.track(frame, box); // warm-up
+        started = performance.now();
+        const result = await tracker.track(frame, box);
+        lines.push(`rtmpose (${tracker.backend}): ${(performance.now() - started).toFixed(1)} ms`);
+        if (result) lines.push(print(result.pose));
+      }
+      out.textContent = lines.join('\n');
+    } catch (error) {
+      out.textContent = `error: ${error.stack ?? error}`;
+    }
+    document.title = 'done';
+  </script>
+</body>
+</html>

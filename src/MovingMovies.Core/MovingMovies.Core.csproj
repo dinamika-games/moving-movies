@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <!-- 1.23.2 is the last ONNX Runtime release with a native library for Intel Macs (osx-x64). -->
-    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.23.2" />
-  </ItemGroup>
+  <!-- Exercises, tracking, brightness, settings and pose types: no native libraries, so that
+       Moving Movies Dimmer needs neither ONNX Runtime nor the pose models. -->
   <ItemGroup>
     <InternalsVisibleTo Include="MovingMovies.Core.Tests" />
   </ItemGroup>

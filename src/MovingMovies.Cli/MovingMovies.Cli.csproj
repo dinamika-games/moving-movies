@@ -17,5 +17,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\MovingMovies.Core\MovingMovies.Core.csproj" />
+    <ProjectReference Include="..\MovingMovies.Vision\MovingMovies.Vision.csproj" />
   </ItemGroup>
 </Project>

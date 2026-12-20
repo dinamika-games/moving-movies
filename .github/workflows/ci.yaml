@@ -4,7 +4,9 @@ name: Continuous integration
 # We check the formatting first as a fast fail, then build and test on every platform we
 # ship for (Linux, Windows, macOS on Apple Silicon and on Intel, where ONNX Runtime is
 # pinned to 1.23.2), and finally try out the packaging (dev/package.sh) without
-# uploading anything.
+# uploading anything. libdatachannel, which Moving Movies Dimmer needs, is built before on
+# every platform (native.yaml, cached). Next to that, we test the recorder (web/recorder/,
+# the phone's page of Moving Movies Dimmer) with Node; its test data needs no Git LFS.
 #
 # The pose models are in Git LFS. Every checkout with LFS counts against the bandwidth
 # quota, so we restore .git/lfs from a cache and pull only what is missing.
@@ -36,18 +38,56 @@ jobs:
       - name: Check the formatting
         run: dotnet format whitespace MovingMovies.slnx --verify-no-changes
 
-  test:
-    needs: format
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest, macos-15-intel]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+  recorder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Test the recorder
+        working-directory: web/recorder
+        run: npm test
+
+  native:
+    uses: ./.github/workflows/native.yaml
+
+  test:
+    needs: [format, native]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: windows-latest
+            rid: win-x64
+          - os: macos-latest
+            rid: osx-arm64
+          - os: macos-15-intel
+            rid: osx-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+
+    env:
+      # The Dimmer's loopback tests fail instead of skipping without libdatachannel.
+      MOVING_MOVIES_REQUIRE_LIBDATACHANNEL: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Download libdatachannel
+        uses: actions/download-artifact@v7
+        with:
+          name: native-${{ matrix.rid }}
+          path: artifacts/native/${{ matrix.rid }}
 
       - name: List the LFS files
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
@@ -73,13 +113,25 @@ jobs:
         run: dotnet test --solution MovingMovies.slnx -c Release --no-build
 
   package:
-    needs: format
+    needs: [format, native]
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
     steps:
+      # NOTE: The submodules only for the license texts that go into the packages.
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Download libdatachannel
+        uses: actions/download-artifact@v7
+        with:
+          pattern: native-*
+          path: artifacts/native
+
+      - name: Put libdatachannel in place
+        run: for dir in artifacts/native/native-*; do mv "$dir" "artifacts/native/${dir##*/native-}"; done
 
       - name: List the LFS files
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id

@@ -1,10 +1,11 @@
 name: Publish
 
 # NOTE (mristin):
-# We package the app for Linux, Windows and macOS (Apple Silicon and Intel) when a release
-# is published, and attach the packages to the release. The macOS packages are then signed
-# and notarized by the shared workflow of the organization, and attached again in place of
-# the unsigned ones.
+# We package both apps, Moving Movies and Moving Movies Dimmer, for Linux, Windows and macOS
+# (Apple Silicon and Intel) when a release is published, and attach the packages to the
+# release. libdatachannel, which the Dimmer needs, is built on each platform first
+# (native.yaml). The macOS packages are then signed and notarized by the shared workflow of
+# the organization, and attached again in place of the unsigned ones.
 #
 # You can also start the workflow by hand. Without a tag, it only tries out the packaging
 # and uploads the packages as the artifacts of the workflow run. With the tag of an
@@ -33,7 +34,11 @@ defaults:
     shell: bash
 
 jobs:
+  native:
+    uses: ./.github/workflows/native.yaml
+
   package:
+    needs: native
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -41,9 +46,25 @@ jobs:
       artifact: moving-movies-${{ steps.version.outputs.package_version }}
       tag: ${{ steps.version.outputs.release_tag }}
 
+    env:
+      # The Dimmer's loopback tests fail instead of skipping without libdatachannel.
+      MOVING_MOVIES_REQUIRE_LIBDATACHANNEL: "1"
+
     steps:
+      # NOTE: The submodules for the license texts that go into the packages.
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Download libdatachannel
+        uses: actions/download-artifact@v7
+        with:
+          pattern: native-*
+          path: artifacts/native
+
+      - name: Put libdatachannel in place
+        run: for dir in artifacts/native/native-*; do mv "$dir" "artifacts/native/${dir##*/native-}"; done
 
       # NOTE (mristin):
       # The pose models are in Git LFS; restore them from the cache to spare the quota.
@@ -112,7 +133,8 @@ jobs:
           gh release upload "${RELEASE_TAG}" dist/* --clobber --repo "${{ github.repository }}"
 
   # NOTE (mristin):
-  # Signs and notarizes the macOS zips (*macos*.zip, each holding MovingMovies.app) with the
+  # Signs and notarizes the macOS zips (*macos*.zip, each holding MovingMovies.app or
+  # "MovingMovies Dimmer.app", with libdatachannel.dylib in it) with the
   # organization's Developer ID, and replaces the unsigned zips of the release with them.
   notarize:
     needs: package

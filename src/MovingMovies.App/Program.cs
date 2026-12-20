@@ -11,7 +11,7 @@ internal static class Program
     private static async Task TestCamera()
     {
         var settings = Core.Config.Settings.Load();
-        var cameras = Camera.CameraService.Enumerate();
+        var cameras = Vision.Camera.CameraService.Enumerate();
         var cam = cameras.FirstOrDefault(c => c.Name == settings.CameraName) ?? cameras.FirstOrDefault();
         if (cam is null)
         {
@@ -22,11 +22,11 @@ internal static class Program
         int frames = 0;
         var engine = new Core.Engine.MotionEngine(settings);
         using var worker = new Processing.PoseWorker(engine, settings);
-        var model = Core.Pose.ModelCatalog.Find(settings.Model);
-        worker.SetFollower(new Core.Pose.PoseFollower(
-            new Core.Pose.RtmoEstimator(Core.Pose.ModelCatalog.Resolve(model), intraOpThreads: 2),
-            new Core.Pose.RtmPoseTracker(Core.Pose.ModelCatalog.Resolve(Core.Pose.ModelCatalog.RtmPoseT))));
-        await using var service = new Camera.CameraService();
+        var model = Vision.Pose.ModelCatalog.Find(settings.Model);
+        worker.SetFollower(new Vision.Pose.PoseFollower(
+            new Vision.Pose.RtmoEstimator(Vision.Pose.ModelCatalog.Resolve(model), intraOpThreads: 2),
+            new Vision.Pose.RtmPoseTracker(Vision.Pose.ModelCatalog.Resolve(Vision.Pose.ModelCatalog.RtmPoseT))));
+        await using var service = new Vision.Camera.CameraService();
         service.FrameArrived += image =>
         {
             Interlocked.Increment(ref frames);
@@ -51,7 +51,7 @@ internal static class Program
     {
         if (args.Contains("--list-cameras"))
         {
-            foreach (var cam in Camera.CameraService.Enumerate())
+            foreach (var cam in Vision.Camera.CameraService.Enumerate())
             {
                 Console.WriteLine(cam.Label);
                 foreach (var c in cam.Descriptor.Characteristics)
@@ -70,7 +70,7 @@ internal static class Program
         }
 
         AppController.Verbose = args.Contains("--verbose");
-        Views.FeedbackView.Bright = args.Contains("--bright-feedback");
+        Ui.Views.FeedbackView.Bright = args.Contains("--bright-feedback");
         AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .LogToTrace()

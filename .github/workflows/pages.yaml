@@ -1,0 +1,94 @@
+name: Pages
+
+# NOTE (mristin):
+# We deploy the recorder (web/recorder/), the phone's page of Moving Movies Dimmer, to GitHub
+# Pages on every push to main that touches it, so that a phone can open it over HTTPS
+# (browsers give camera access and WebRTC on the local network only to secure pages). The
+# dimmer's QR code points to https://dinamika-games.github.io/moving-movies/recorder/vN/.
+#
+# A deployment replaces the whole site, so every deployment builds all the versions of the
+# recorder (dev/build-pages.sh): the current one from main, the older ones from the tags
+# recorder-v1, recorder-v2, …, as dimmers out there may still be on them.
+#
+# The recorder loads the pose models from models/ next to it, so we copy them from the
+# repository's models/ (Git LFS; restored from the cache to spare the bandwidth quota).
+#
+# The environment github-pages must allow deployments from main (Settings → Environments →
+# github-pages → Deployment branches and tags), and Pages must be set to deploy from GitHub
+# Actions (Settings → Pages → Source).
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - web/recorder/**
+      - models/**
+      - dev/build-pages.sh
+      - .github/workflows/pages.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          # The older versions of the recorder are built from their tags.
+          fetch-depth: 0
+
+      - name: List the LFS files
+        run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
+
+      - name: Cache the LFS files
+        uses: actions/cache@v5
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+
+      - name: Pull the LFS files
+        run: git lfs pull --include "models/*.onnx"
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Test the recorder
+        working-directory: web/recorder
+        run: npm test
+
+      - name: Build the site
+        run: dev/build-pages.sh _site
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5
