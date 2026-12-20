@@ -15,7 +15,7 @@
 import { Camera } from './camera.js';
 import { connect } from './connection.js';
 import { Feedback } from './feedback.js';
-import { decodeState, encodePoses } from './protocol.js';
+import { PROTOCOL_VERSION, decodeState, encodePoses } from './protocol.js';
 import { Tilt } from './tilt.js';
 import { Vision } from './vision.js';
 
@@ -105,21 +105,67 @@ function flushLog() {
 window.addEventListener('error', (event) => log(`error: ${event.message} (${event.filename}:${event.lineno})`));
 window.addEventListener('unhandledrejection', (event) => log(`error: ${event.reason?.message ?? event.reason}`));
 
-// NOTE: A pairing code is good for one pairing only, so we don't keep it. We remove it from
-// the address bar so that it doesn't end up in the history or in a shared screenshot.
-function readFragment() {
+/**
+ * The pairing: from the link (the QR code), else the one kept from the last time. The dimmer
+ * keeps its pairing until the user makes a new one, so the phone keeps it too: a reload, or
+ * opening the page again later, connects to the same movie computer. We remove it from the
+ * address bar, so that it doesn't end up in the history or in a shared screenshot.
+ */
+// NOTE: Per version: all versions of the recorder share the origin, and so the storage.
+const PAIRING_KEY = `moving-movies-pairing-v${PROTOCOL_VERSION}`;
+
+function readPairing() {
   const fragment = location.hash.slice(1);
-  if (fragment) history.replaceState(null, '', location.pathname + location.search);
-  return fragment;
+  if (fragment) {
+    history.replaceState(null, '', location.pathname + location.search);
+    try {
+      localStorage.setItem(PAIRING_KEY, fragment);
+    } catch {
+      // NOTE: Private browsing may refuse; then the pairing lasts as long as the page.
+    }
+    return fragment;
+  }
+  try {
+    return localStorage.getItem(PAIRING_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/** Waits before connecting again, growing with every failed try. */
+const RETRY_MS = [2000, 4000, 8000, 10000];
+let retries = 0;
+let retryTimer = null;
+
+function connectAgain(text) {
+  if (retryTimer !== null) return;
+  state = null;
+  const delay = RETRY_MS[Math.min(retries, RETRY_MS.length - 1)];
+  retries++;
+  setStatus(text, 'error');
+  showPanel(true);
+  log(`connecting again in ${delay / 1000} s`);
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    startConnection(pairing).catch((error) => {
+      setStatus(error.message, 'error');
+      log(`error: ${error.stack ?? error}`);
+    });
+  }, delay);
 }
 
 async function startConnection(fragment) {
+  connection?.close();
+  connection = null;
   connection = await connect(fragment, {
     onStatus: setStatus,
     onLog: log,
     onReady: () => {
+      retries = 0;
       setStatus(running ? 'Connected to the movie computer.' : 'Connected. Press Start.', 'ok');
       elements.help.hidden = true;
+      // NOTE: Connected again after a loss: the panel no longer needs to cover the feedback.
+      if (running) showPanel(false);
       setTimeout(flushLog, 0);
     },
     onMessage: (msg) => {
@@ -130,14 +176,10 @@ async function startConnection(fragment) {
         stats.rtt = performance.now() - msg.at;
       }
     },
-    onClosed: () => {
-      state = null;
-      setStatus('Disconnected. Scan the new QR code on the movie computer to connect again.', 'error');
-      showPanel(true);
-    },
+    onClosed: () => connectAgain('Lost the movie computer. Connecting again…'),
     onUnreachable: () => {
       elements.help.hidden = false;
-      showPanel(true);
+      connectAgain("Can't reach the movie computer. Trying again…");
     },
   });
 }
@@ -247,9 +289,9 @@ elements.view.addEventListener('click', () => {
   if (running) showPanel(elements.panel.classList.contains('hidden'));
 });
 
-const fragment = readFragment();
-if (fragment) {
-  startConnection(fragment).catch((error) => {
+const pairing = readPairing();
+if (pairing) {
+  startConnection(pairing).catch((error) => {
     setStatus(error.message, 'error');
     log(`error: ${error.stack ?? error}`);
   });

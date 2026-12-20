@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
-  <title>Moving Movies: recorder (experimental)</title>
+  <title>Moving Movies: recorder</title>
   <style>
     :root { color-scheme: dark; }
     html, body { margin: 0; height: 100%; background: #000; color: #bba98f; overflow: hidden; }
@@ -36,7 +36,7 @@
   <canvas id="view"></canvas>
   <video id="video" playsinline muted></video>
   <div id="panel">
-    <h1>Moving Movies: recorder (experimental)</h1>
+    <h1>Moving Movies: recorder</h1>
     <div id="status">Starting…</div>
     <button id="start">Start</button>
     <button id="flip" hidden>Switch camera</button>
@@ -44,8 +44,9 @@
       <p>Can't reach the movie computer. Check that:</p>
       <ul>
         <li>the phone and the computer are on the same Wi-Fi network (guest networks often keep devices apart);</li>
-        <li>the dimmer is running and shows a QR code;</li>
-        <li>on Windows, the network is set to "Private", or Moving Movies is allowed through the firewall.</li>
+        <li>Moving Movies Dimmer is running on the computer;</li>
+        <li>the computer didn't make a new pairing since; if it did, scan its new QR code;</li>
+        <li>on Windows, the network is set to "Private", or Moving Movies Dimmer is allowed through the firewall.</li>
       </ul>
     </div>
     <div id="stats"></div>
