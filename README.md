@@ -77,7 +77,9 @@ the 1€ filter parameters (`SmoothingMinCutoff`, `SmoothingBeta`) are in the se
 
 ## Running
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) to build it.
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) to build it. How to set up
+a development machine (Git LFS, submodules, libdatachannel) is in
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```bash
 dotnet run --project src/MovingMovies.App                       # the app
@@ -218,6 +220,8 @@ src/MovingMovies.Core        pose model (ONNX Runtime), tracker, seat layout, ex
 src/MovingMovies.App         Avalonia app: camera (FlashCap), pose worker, feedback window, dimming overlay
 src/MovingMovies.Cli         developer tool: `pose IMAGE [model]`, `follow IMAGE [model]`, `blur-faces DIR`
 models/                      bundled RTMO and RTMPose-t pose models (Git LFS)
+third-party/libdatachannel   WebRTC library for the Dimmer (git submodule, pinned to a release)
+native/libdatachannel/       build.sh: builds it into artifacts/native/<rid>/ (see CONTRIBUTING.md)
 tests/MovingMovies.Core.Tests  unit tests (synthetic poses, a sample photo)
 dev/                         publish.sh / publish.ps1 (local builds), package.sh (release zips), macos/Info.plist,
                              diagrams/ (the SVGs in docs/), recording/ (the GIF of this README)
