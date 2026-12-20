@@ -57,6 +57,19 @@ public sealed class DimmerController : IDisposable
     /// <summary>What the overlay shows: the engine's state while the phone sends poses, else the movie at full brightness.</summary>
     public EngineSnapshot Current => _session?.Current ?? EngineSnapshot.Empty;
 
+    /// <summary>While paused, the movie stays bright and nobody's energy runs down; kept across new pairings.</summary>
+    public bool Paused
+    {
+        get => _paused;
+        set
+        {
+            _paused = value;
+            if (_session is { } session) session.Paused = value;
+        }
+    }
+
+    private volatile bool _paused;
+
     /// <summary>Poses received from the phone in the current session.</summary>
     public int FramesReceived => _session?.FramesReceived ?? 0;
 
@@ -88,7 +101,7 @@ public sealed class DimmerController : IDisposable
         lock (_lock)
         {
             old = _session;
-            session = new DimmerSession(pairing, _port, _settings, _recordPath);
+            session = new DimmerSession(pairing, _port, _settings, _recordPath) { Paused = _paused };
             _session = session;
             Pairing = pairing;
             Url = null;

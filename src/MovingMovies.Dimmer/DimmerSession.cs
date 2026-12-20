@@ -89,6 +89,15 @@ public sealed class DimmerSession : IDisposable
 
     private EngineSnapshot? _current;
 
+    /// <summary>While paused, the movie stays bright and nobody's energy runs down (or fills up).</summary>
+    public bool Paused
+    {
+        get => Volatile.Read(ref _paused);
+        set => Volatile.Write(ref _paused, value);
+    }
+
+    private bool _paused;
+
     /// <summary>Poses received from the phone since the start.</summary>
     public int FramesReceived => Volatile.Read(ref _framesReceived);
 
@@ -326,6 +335,7 @@ public sealed class DimmerSession : IDisposable
                 }
                 else if (_engine is not null)
                 {
+                    _engine.Paused = Paused;
                     snapshot = _engine.Tick(dt);
                 }
             }

@@ -161,9 +161,14 @@ dotnet run --project src/MovingMovies.Dimmer -- --record session.jsonl --verbose
 ```
 
 The window shows a QR code to scan with the phone, and the same link with a *Copy* button,
-to send it to the phone instead (WhatsApp, e-mail, …). Below it, choose the **screen to
-dim**: the overlay then shows the seats on it for a few seconds. Without poses from the
-phone, nothing is dimmed: a phone that runs out of battery doesn't punish anybody.
+to send it to the phone instead (WhatsApp, e-mail, …). Once the phone is connected, the
+window turns to the **dimming**: who the phone sees (seat, energy, repetitions, how bright
+their slice is), the **screen to dim** (*Show seats* shows the seats on it for a few
+seconds), how dark the movie gets at its darkest, after how long without moving it starts
+to dim, how long it fades, and *Pause dimming* (the movie stays bright, nobody's energy runs
+down). They apply at once and are saved. *Show pairing* brings the QR code back. Without
+poses from the phone, nothing is dimmed: a phone that runs out of battery doesn't punish
+anybody. Closing the window quits the dimmer.
 
 The dimmer pairs only once. The pairing is saved in `dimmer-pairing.json` next to the
 settings (the Dimmer's own settings are in `dimmer-settings.json`), readable only by the

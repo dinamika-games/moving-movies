@@ -10,9 +10,9 @@ using MovingMovies.Ui.Views;
 namespace MovingMovies.Dimmer;
 
 /// <summary>
-/// The pairing window, and the overlay that dims the movie screen: per person, the slice of
-/// the screen in front of their seat, by how much they moved lately (as in the webcam app).
-/// Closing the window quits, overlay and all.
+/// The dimmer's window (pairing, then the dimming), and the overlay that dims the movie
+/// screen: per person, the slice of the screen in front of their seat, by how much they moved
+/// lately (as in the webcam app). Closing the window quits, overlay and all.
 /// </summary>
 public sealed class DimmerApp : Application
 {
@@ -44,7 +44,7 @@ public sealed class DimmerApp : Application
             var controller = Controller ?? throw new InvalidOperationException("No controller.");
             var (settings, path) = SettingsFile ?? throw new InvalidOperationException("No settings.");
             _overlay = new OverlayWindow();
-            var window = new PairingWindow(controller);
+            var window = new DimmerWindow(controller, settings.Brightness, () => settings.Save(path));
             desktop.MainWindow = window;
             // NOTE: The overlay is a window too: by default it would keep the app (and its
             // grip on the mouse, where it steps aside) alive after the main window closed.
@@ -74,6 +74,7 @@ public sealed class DimmerApp : Application
                 Place();
                 _identifyUntil = DateTime.UtcNow + IdentifyFor;
             };
+            window.ShowSeatsRequested += () => _identifyUntil = DateTime.UtcNow + IdentifyFor;
             desktop.Exit += (_, _) =>
             {
                 _timer?.Stop();
